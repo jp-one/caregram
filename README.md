@@ -10,16 +10,17 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **完全静的（GitHub Pages対応）**: サーバー送信なし。ブラウザ内のみでパース・SVG描画を行います。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
-- **帳票向け出力**: SVG / 高解像度PNG（2x）ダウンロード対応。
+- **帳票向け出力**: SVG / 高解像度PNG（2x）/ EMF ダウンロード対応。
 
 ## 使い方
 1. エディターのサンプルを参考に Caregram DSL を入力すると、プレビューが自動更新されます。
-2. **SVG保存**または**PNG保存**で図をダウンロードできます。
+2. **SVG保存**、**PNG保存**、または**EMF保存**で図をダウンロードできます。
 3. **共有URLをコピー**で入力内容を含むURLを共有できます。共有前に個人を特定できる情報を匿名化してください。
 4. **Viewer表示**でエディターを隠して図だけを表示できます。
 
 ## 仕様書
-- [Caregram 仕様書](docs/specification.md)
+- [Caregram DSL 仕様](docs/dsl.md)
+- [Caregram ツール仕様](docs/tools.md)
 - Dev Container 外では MkDocs Material を `python -m pip install mkdocs-material` でインストールし、`mkdocs serve` でローカル閲覧できます
 - GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
 
@@ -32,6 +33,12 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 アプリは `http://127.0.0.1:5173/caregram/`、仕様書は `http://127.0.0.1:8000/` で確認できます。個別に起動する場合は `Caregram: Vite` または `Caregram: MkDocs` を選択してください。
 
+## AIエージェントの作業履歴
+- Copilot、Antigravity、OpenCode は共通の [AGENTS.md](AGENTS.md) に従い、作業完了時に `.agents/history/` へ1件1ファイルで要約を記録します。
+- 履歴にはJST日時とタイトルを見出しにし、概要に加えて具体的な変更内容も記載します。
+- 手動で追加する場合: `npm run agent:log -- --agent opencode --title "タイトル" --request "依頼の要約" --result "結果の要約" --details "具体的な変更内容" --files "変更ファイル" --checks "実行した確認"`
+- `--details` の複数行は変更点ごとの箇条書きになります。患者・利用者を特定できる情報、ケア内容、認証情報などは記録しないでください。
+
 ## ビルド・GitHub Pages 公開
 - `npm run build` で `dist/` を生成
 - GitHub リポジトリの **Settings > Pages > Source** を **GitHub Actions** に設定
@@ -40,7 +47,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## ライセンス
 - ソースコードやツール類は [MIT License](LICENSE) の下で利用できます。
-- [Caregram 仕様書](docs/specification.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
+- [Caregram DSL 仕様](docs/dsl.md)と[ツール仕様](docs/tools.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
 ## リポジトリ・開発者
 - リポジトリ: https://github.com/jp-one/caregram

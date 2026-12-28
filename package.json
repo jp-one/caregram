@@ -13,10 +13,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent:log": "node .agents/scripts/add-agent-history.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@node-projects/layout2vector": "^5.36.0"
   }
 }
