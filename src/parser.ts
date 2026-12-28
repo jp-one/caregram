@@ -69,7 +69,7 @@ export function parseCaregram(input: string): CaregramAST {
 
     const trimmed = line.trim();
     if (/^(meta|persons|households|relations):$/.test(trimmed)) {
-      section = trimmed.slice(0, -1) as typeof section;
+      section = trimmed.slice(0, -1) as "meta" | "persons" | "households" | "relations";
       currentHousehold = null;
       continue;
     }
