@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Caregram: Vite",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --host 0.0.0.0 --port 5173",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Caregram: MkDocs",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "mkdocs serve --dev-addr 0.0.0.0:8000",
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Caregram: Vite + MkDocs",
+      "configurations": [
+        "Caregram: Vite",
+        "Caregram: MkDocs"
+      ],
+      "stopAll": true
+    }
+  ]
+}
