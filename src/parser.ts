@@ -51,6 +51,21 @@ function parseArray(val?: string): string[] {
     .filter(Boolean);
 }
 
+function hasBalancedObject(raw: string): boolean {
+  let depth = 0;
+  let inQuotes = false;
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    if (inQuotes) continue;
+    if (ch === "{") depth += 1;
+    if (ch === "}") depth -= 1;
+  }
+
+  return depth === 0;
+}
+
 export function parseCaregram(input: string): CaregramAST {
   const ast: CaregramAST = {
     meta: {},
@@ -61,6 +76,8 @@ export function parseCaregram(input: string): CaregramAST {
 
   let section: "meta" | "persons" | "households" | "relations" | "" = "";
   let currentHousehold: Household | null = null;
+  let pendingPersonId: string | null = null;
+  let pendingPersonObject = "";
 
   const lines = input.split(/\r?\n/);
   for (const rawLine of lines) {
@@ -68,6 +85,31 @@ export function parseCaregram(input: string): CaregramAST {
     if (!line.trim()) continue;
 
     const trimmed = line.trim();
+    if (pendingPersonId) {
+      pendingPersonObject += ` ${trimmed}`;
+      if (!hasBalancedObject(pendingPersonObject)) continue;
+
+      const id = pendingPersonId;
+      const obj = parseInlineObject(pendingPersonObject);
+      const sexRaw = (obj.sex ?? "U").toUpperCase();
+      const sex: Sex = sexRaw === "M" || sexRaw === "F" ? sexRaw : "U";
+
+      ast.persons[id] = {
+        id,
+        sex,
+        label: obj.label ? unquote(obj.label) : id,
+        age: obj.age ? Number(obj.age) : undefined,
+        self: obj.self === "true",
+        deceased: obj.deceased === "true",
+        diedAge: obj.died_age ? Number(obj.died_age) : undefined,
+        roles: parseArray(obj.role),
+        dist: obj.dist ? unquote(obj.dist) : undefined,
+      };
+      pendingPersonId = null;
+      pendingPersonObject = "";
+      continue;
+    }
+
     if (/^(meta|persons|households|relations):$/.test(trimmed)) {
       section = trimmed.slice(0, -1) as "meta" | "persons" | "households" | "relations";
       currentHousehold = null;
@@ -83,7 +125,14 @@ export function parseCaregram(input: string): CaregramAST {
       const idx = trimmed.indexOf(":");
       if (idx === -1) continue;
       const id = trimmed.slice(0, idx).trim();
-      const obj = parseInlineObject(trimmed.slice(idx + 1));
+      const rawObject = trimmed.slice(idx + 1).trim();
+      if (rawObject.startsWith("{") && !hasBalancedObject(rawObject)) {
+        pendingPersonId = id;
+        pendingPersonObject = rawObject;
+        continue;
+      }
+
+      const obj = parseInlineObject(rawObject);
       const sexRaw = (obj.sex ?? "U").toUpperCase();
       const sex: Sex = sexRaw === "M" || sexRaw === "F" ? sexRaw : "U";
 

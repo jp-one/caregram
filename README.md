@@ -19,7 +19,8 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 4. **Viewer表示**でエディターを隠して図だけを表示できます。
 
 ## 仕様書
-- [Caregram 仕様書](docs/specification.md)
+- [Caregram DSL 仕様](docs/dsl.md)
+- [Caregram ツール仕様](docs/tools.md)
 - Dev Container 外では MkDocs Material を `python -m pip install mkdocs-material` でインストールし、`mkdocs serve` でローカル閲覧できます
 - GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
 
@@ -40,7 +41,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## ライセンス
 - ソースコードやツール類は [MIT License](LICENSE) の下で利用できます。
-- [Caregram 仕様書](docs/specification.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
+- [Caregram DSL 仕様](docs/dsl.md)と[ツール仕様](docs/tools.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
 ## リポジトリ・開発者
 - リポジトリ: https://github.com/jp-one/caregram
