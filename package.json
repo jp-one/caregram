@@ -2,6 +2,13 @@
   "name": "caregram",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
+  "author": "jp-one (https://github.com/jp-one)",
+  "homepage": "https://github.com/jp-one/caregram",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jp-one/caregram.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

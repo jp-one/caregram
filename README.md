@@ -34,3 +34,11 @@ docker compose up -d
 - [Caregram 仕様書](docs/specification.md)
 - Dev Container 外では MkDocs を `python -m pip install mkdocs` でインストールし、`mkdocs serve` でローカル閲覧できます
 - GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
+
+## ライセンス
+- ソースコードやツール類は [MIT License](LICENSE) の下で利用できます。
+- [Caregram 仕様書](docs/specification.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0.txt)（CC BY 4.0）の下で利用できます。
+
+## リポジトリ・開発者
+- リポジトリ: https://github.com/jp-one/caregram
+- 開発者: https://github.com/jp-one

@@ -1,5 +1,8 @@
 # Caregram 仕様書
 
+この仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt)（CC BY 4.0）の下でライセンスされています。
+著作権者: [jp-one](https://github.com/jp-one)。リポジトリ: <https://github.com/jp-one/caregram>
+
 ## 1. 概要
 
 Caregram は、人物・世帯・関係を記述した Caregram DSL をブラウザ内で解析し、ジェノグラムを SVG で描画する静的 Web アプリケーションです。サーバーへ DSL を送信せずに利用でき、生成した図は SVG または PNG として保存できます。
