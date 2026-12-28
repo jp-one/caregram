@@ -1,0 +1,11 @@
+site_name: Caregram 仕様書
+site_url: https://jp-one.github.io/caregram/docs/
+repo_url: https://github.com/jp-one/caregram
+repo_name: jp-one/caregram
+docs_dir: docs
+site_dir: dist/docs
+nav:
+  - ホーム: index.md
+  - 仕様書: specification.md
+theme:
+  name: mkdocs
