@@ -10,14 +10,17 @@ Caregram は、ケアマネジメント向けのジェノグラムを DSL から
 
 ## Web アプリ
 
-GitHub Pages で公開されるアプリから、DSL を編集して図を作成できます。公開 URL は `https://<owner>.github.io/caregram/`、このドキュメントは `https://<owner>.github.io/caregram/docs/` です。
+GitHub Pages で公開されるアプリから、DSL を編集して図を作成できます。
+
+- [Caregram アプリ](https://jp-one.github.io/caregram/)
+- [Caregram ドキュメント](https://jp-one.github.io/caregram/docs/)
 
 ## ローカルでドキュメントを閲覧
 
 Python を用意し、リポジトリのルートで MkDocs を起動します。
 
 ```bash
-python -m pip install mkdocs
+python -m pip install mkdocs-material
 mkdocs serve
 ```
 

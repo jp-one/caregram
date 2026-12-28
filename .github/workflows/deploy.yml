@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "[0-9]*"
+      - "v[0-9]*"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +35,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Install MkDocs
-        run: python -m pip install mkdocs
+        run: python -m pip install mkdocs-material
       - name: Build documentation
         run: mkdocs build --strict
       - name: Upload artifact
