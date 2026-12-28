@@ -4,7 +4,6 @@
   "service": "app",
   "workspaceFolder": "/workspace",
   "postCreateCommand": "npm install",
-  "forwardPorts": [5173],
   "customizations": {
     "vscode": {
       "extensions": [
