@@ -33,6 +33,12 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 アプリは `http://127.0.0.1:5173/caregram/`、仕様書は `http://127.0.0.1:8000/` で確認できます。個別に起動する場合は `Caregram: Vite` または `Caregram: MkDocs` を選択してください。
 
+## AIエージェントの作業履歴
+- Copilot、Antigravity、OpenCode は共通の [AGENTS.md](AGENTS.md) に従い、作業完了時に `.agents/history/` へ1件1ファイルで要約を記録します。
+- 履歴にはJST日時とタイトルを見出しにし、概要に加えて具体的な変更内容も記載します。
+- 手動で追加する場合: `npm run agent:log -- --agent opencode --title "タイトル" --request "依頼の要約" --result "結果の要約" --details "具体的な変更内容" --files "変更ファイル" --checks "実行した確認"`
+- `--details` の複数行は変更点ごとの箇条書きになります。患者・利用者を特定できる情報、ケア内容、認証情報などは記録しないでください。
+
 ## ビルド・GitHub Pages 公開
 - `npm run build` で `dist/` を生成
 - GitHub リポジトリの **Settings > Pages > Source** を **GitHub Actions** に設定

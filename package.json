@@ -13,7 +13,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent:log": "node .agents/scripts/add-agent-history.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
