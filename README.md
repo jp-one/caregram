@@ -20,9 +20,15 @@ docker compose up -d
 1. 拡張機能 **Dev Containers** をインストール
 2. このフォルダを VS Code で開く
 3. コマンドパレットから `Dev Containers: Reopen in Container` を実行
+4. **実行とデバッグ**から `Caregram: Vite` を選び、開始して開発サーバーを起動
 
 ## ビルド・GitHub Pages 公開
 - `npm run build` で `dist/` を生成
 - GitHub リポジトリの **Settings > Pages > Source** を **GitHub Actions** に設定
 - `main` ブランチへ push すると `.github/workflows/deploy.yml` により自動デプロイされます
 - リポジトリ名が `caregram` 以外の場合は `vite.config.ts` の `base` を変更してください
+
+## 仕様書
+- [Caregram 仕様書](docs/specification.md)
+- MkDocs を使って `mkdocs serve` でローカル閲覧できます（事前に `python -m pip install mkdocs` を実行）
+- GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
