@@ -8,15 +8,19 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
 - **帳票向け出力**: SVG / 高解像度PNG（2x）ダウンロード対応。
 
+## 使い方
+1. エディターのサンプルを参考に Caregram DSL を入力すると、プレビューが自動更新されます。
+2. **SVG保存**または**PNG保存**で図をダウンロードできます。
+3. **共有URLをコピー**で入力内容を含むURLを共有できます。共有前に個人を特定できる情報を匿名化してください。
+4. **Viewer表示**でエディターを隠して図だけを表示できます。
+
+## 仕様書
+- [Caregram 仕様書](docs/specification.md)
+- Dev Container 外では MkDocs を `python -m pip install mkdocs` でインストールし、`mkdocs serve` でローカル閲覧できます
+- GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
+
 ## 開発環境の起動（VS Code + Docker Compose）
-
-### 方法A: Docker Compose で直接起動
-```bash
-docker compose up -d
-```
-ブラウザで `http://localhost:5173/caregram/` を開きます。
-
-### 方法B: VS Code Dev Containers
+### VS Code Dev Containers
 1. 拡張機能 **Dev Containers** をインストール
 2. このフォルダを VS Code で開く
 3. コマンドパレットから `Dev Containers: Reopen in Container` を実行
@@ -30,14 +34,9 @@ docker compose up -d
 - `main` ブランチへ push すると `.github/workflows/deploy.yml` により自動デプロイされます
 - リポジトリ名が `caregram` 以外の場合は `vite.config.ts` の `base` を変更してください
 
-## 仕様書
-- [Caregram 仕様書](docs/specification.md)
-- Dev Container 外では MkDocs を `python -m pip install mkdocs` でインストールし、`mkdocs serve` でローカル閲覧できます
-- GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
-
 ## ライセンス
 - ソースコードやツール類は [MIT License](LICENSE) の下で利用できます。
-- [Caregram 仕様書](docs/specification.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0.txt)（CC BY 4.0）の下で利用できます。
+- [Caregram 仕様書](docs/specification.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
 ## リポジトリ・開発者
 - リポジトリ: https://github.com/jp-one/caregram

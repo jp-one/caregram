@@ -6,7 +6,7 @@ Caregram は、ケアマネジメント向けのジェノグラムを DSL から
 
 [Caregram 仕様書](specification.md)では、機能、データ形式、描画、共有、公開に関する仕様を説明します。
 
-仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt)（CC BY 4.0）の下で利用できます。
+仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
 ## Web アプリ
 

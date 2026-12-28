@@ -1,6 +1,6 @@
 # Caregram 仕様書
 
-この仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt)（CC BY 4.0）の下でライセンスされています。
+この仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0)（CC BY 4.0）の下でライセンスされています。
 著作権者: [jp-one](https://github.com/jp-one)。リポジトリ: <https://github.com/jp-one/caregram>
 
 ## 1. 概要
