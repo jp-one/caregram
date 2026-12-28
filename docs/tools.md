@@ -21,6 +21,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - Viewer 表示では DSL エディターを隠し、図のみを表示します。ボタンで編集表示に戻せます。
 - SVG 保存では現在の描画結果を SVG 形式で保存します。
 - PNG 保存では白背景の PNG を 2 倍の解像度で生成します。
+- EMF 保存では現在の描画結果を Enhanced Metafile として生成し、ダウンロードします。
 
 ## 3. 共有 URL
 
@@ -30,21 +31,26 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - ハッシュから DSL を復元できない場合はエラーを表示し、サンプルデータを表示します。
 - 共有 URL のハッシュには DSL の内容が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。
 
-## 4. DSL 画像出力専用ツール
+## 4. Excel 2010 への挿入
 
-圧縮エンコードされた Caregram DSL を受け取り、指定された形式の画像だけを生成して返す専用ツールです。DSL の編集機能は提供しません。
+Excel 2010 は SVG の直接挿入に対応しないため、エディターの「EMF保存」ボタンで EMF をダウンロードして挿入します。次のマクロを実行し、保存したファイルを選択します。図はアクティブセルの左上に配置されます。
 
-- 入力には共有 URL と同じ `#v1:<データ>` を使用します。データは Caregram DSL を `deflate-raw` で圧縮し、Base64 URL-safe 形式にしたものです。
-- `?tool=image` で画像出力専用ツールを指定します。出力形式は `format=svg` または `format=png` で指定し、指定された一方のみを返します。
-- DSL の復元、解析、描画、画像生成はブラウザ内で行い、外部サーバーに送信しません。
-- 出力は SVG または PNG のみとし、DSL エディターや編集・共有操作を表示しません。
-- 未対応の出力形式、破損データ、復元・描画失敗時は画像を返さず、エラーを明示します。
+```vb
+Sub InsertCaregramEMF()
+    Dim filePath As Variant
 
-URL 例（`<圧縮エンコード済みDSL>` は実際の `v1:` データに置き換えます）:
+    filePath = Application.GetOpenFilename("Enhanced Metafile (*.emf),*.emf")
+    If VarType(filePath) = vbBoolean Then Exit Sub
 
-```text
-https://jp-one.github.io/caregram/?tool=image&format=svg#v1:<圧縮エンコード済みDSL>
-https://jp-one.github.io/caregram/?tool=image&format=png#v1:<圧縮エンコード済みDSL>
+    ActiveSheet.Shapes.AddPicture _
+        Filename:=CStr(filePath), _
+        LinkToFile:=msoFalse, _
+        SaveWithDocument:=msoTrue, _
+        Left:=ActiveCell.Left, _
+        Top:=ActiveCell.Top, _
+        Width:=-1, _
+        Height:=-1
+End Sub
 ```
 
 ## 5. 技術・公開
