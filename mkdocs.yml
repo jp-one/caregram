@@ -8,4 +8,7 @@ nav:
   - ホーム: index.md
   - 仕様書: specification.md
 theme:
-  name: mkdocs
+  name: material
+  palette:
+    primary: grey
+    accent: grey

@@ -44,6 +44,32 @@ body {
   letter-spacing: 0.02em;
 }
 
+.brand-link,
+.docs-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.brand-link:hover,
+.docs-link:hover {
+  text-decoration: underline;
+}
+
+.docs-link {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: var(--surface);
+}
+
+.docs-link:hover {
+  background: #f3f4f6;
+  text-decoration: none;
+}
+
 .subtitle {
   font-size: 0.78rem;
   color: var(--muted);

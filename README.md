@@ -2,6 +2,10 @@
 
 Privacy-first genogram DSL & static SVG renderer for care management.
 
+## 公開サイト
+- [Caregram アプリ](https://jp-one.github.io/caregram/)
+- [Caregram ドキュメント](https://jp-one.github.io/caregram/docs/)
+
 ## 特徴
 - **完全静的（GitHub Pages対応）**: サーバー送信なし。ブラウザ内のみでパース・SVG描画を行います。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
@@ -16,7 +20,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## 仕様書
 - [Caregram 仕様書](docs/specification.md)
-- Dev Container 外では MkDocs を `python -m pip install mkdocs` でインストールし、`mkdocs serve` でローカル閲覧できます
+- Dev Container 外では MkDocs Material を `python -m pip install mkdocs-material` でインストールし、`mkdocs serve` でローカル閲覧できます
 - GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
 
 ## 開発環境の起動（VS Code + Docker Compose）
