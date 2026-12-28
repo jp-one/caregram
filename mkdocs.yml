@@ -8,6 +8,7 @@ nav:
   - ホーム: index.md
   - DSL: dsl.md
   - ツール: tools.md
+  - 開発の経緯と設計の背景: design-background.md
   - FHIR との対応: fhir-mapping.md
 theme:
   name: material

@@ -6,6 +6,7 @@ Caregram は、ケアマネジメント向けのジェノグラムを DSL から
 
 - [Caregram DSL](dsl.md): データ形式と人物・世帯・関係の記法
 - [Caregram ツール](tools.md): エディター、描画、共有、SVG・PNG・EMF 出力
+- [開発の経緯と設計の背景](design-background.md): 要件定義書をもとにした開発経緯と、参照する三つの知識体系
 
 HL7 FHIR のリソースと Caregram DSL の概念上の対応は、[FHIR 対応の解説書](fhir-mapping.md)を参照してください。
 
