@@ -6,7 +6,10 @@ docs_dir: docs
 site_dir: dist/docs
 nav:
   - ホーム: index.md
-  - 仕様書: specification.md
+  - DSL: dsl.md
+  - ツール: tools.md
+  - 開発の経緯と設計の背景: design-background.md
+  - FHIR との対応: fhir-mapping.md
 theme:
   name: material
   palette:
