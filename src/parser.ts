@@ -1,4 +1,5 @@
 import { parseDocument } from "yaml";
+import { DEFAULT_HOUSEHOLD_FILL } from "./types";
 import type {
   CaregramAST,
   DeathMark,
@@ -50,7 +51,14 @@ const PERSON_KEYS = new Set([
   "death_mark",
 ]);
 
-const HOUSEHOLD_KEYS = new Set(["id", "label", "style", "kind", "members"]);
+const HOUSEHOLD_KEYS = new Set([
+  "id",
+  "label",
+  "style",
+  "kind",
+  "members",
+  "fill",
+]);
 
 const RELATION_KEYS = new Set(["type", "from", "to", "note"]);
 
@@ -108,6 +116,16 @@ function isNonEmptyString(value: unknown): value is string {
 
 function quoteList(values: readonly string[]): string {
   return values.join(" / ");
+}
+
+function isValidHouseholdFill(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === "") return false;
+  if (/^[a-zA-Z]+$/.test(trimmed)) return true;
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+    return true;
+  }
+  return /^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.,%/\s+deg-]+\s*\)$/.test(trimmed);
 }
 
 class Validator {
@@ -449,12 +467,25 @@ function parseHouseholds(v: Validator, value: unknown): Household[] {
       }
     }
 
+    let fill = DEFAULT_HOUSEHOLD_FILL;
+    if (item.fill !== undefined) {
+      if (typeof item.fill !== "string" || !isValidHouseholdFill(item.fill)) {
+        v.error(
+          `${basePath}.fill`,
+          "CSS カラー（#rrggbb / rgb(...) / hsl(...) / 色名）または none を指定してください",
+        );
+      } else {
+        fill = item.fill.trim();
+      }
+    }
+
     households.push({
       id,
       label: typeof item.label === "string" ? item.label : undefined,
       style,
       kind,
       members,
+      fill,
     });
   });
 

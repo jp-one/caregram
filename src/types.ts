@@ -22,12 +22,15 @@ export type HouseholdStyle = "dashed" | "solid";
 
 export type HouseholdKind = "co_residence" | "household";
 
+export const DEFAULT_HOUSEHOLD_FILL = "rgba(9,105,218,0.03)";
+
 export interface Household {
   id: string;
   label?: string;
   style: HouseholdStyle;
   kind: HouseholdKind;
   members: string[];
+  fill: string;
 }
 
 export type RelationType =

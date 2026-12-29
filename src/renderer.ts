@@ -6,11 +6,16 @@ import type {
   Person,
 } from "./types";
 import { computeLayout, type LayoutResult, type NodePos } from "./layout";
+import {
+  buildHouseholdOutline,
+  catmullRomPath,
+  routeEcomapCurve,
+  type Point,
+  type RelationSegment,
+} from "./geometry";
 
-interface Point {
-  x: number;
-  y: number;
-}
+const PERSON_ENDPOINT_RADIUS = 28;
+const LEGEND_HEIGHT = 118;
 
 function esc(value: string): string {
   return value
@@ -60,30 +65,6 @@ function arrowAttrs(
   return attrs;
 }
 
-interface Segment {
-  start: Point;
-  end: Point;
-  ux: number;
-  uy: number;
-  len: number;
-}
-
-function trimmedSegment(a: NodePos, b: NodePos, radius: number): Segment | null {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  if (len <= radius * 2 + 1) return null;
-  const ux = dx / len;
-  const uy = dy / len;
-  return {
-    start: { x: a.x + ux * radius, y: a.y + uy * radius },
-    end: { x: b.x - ux * radius, y: b.y - uy * radius },
-    ux,
-    uy,
-    len: len - radius * 2,
-  };
-}
-
 const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   strong: { width: 3.2, dash: "" },
   normal: { width: 1.8, dash: "" },
@@ -92,31 +73,6 @@ const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   conflict: { width: 2, dash: ' stroke-dasharray="5 4"' },
   abuse: { width: 2, dash: "" },
 };
-
-function zigzagPath(start: Point, end: Point): string {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const len = Math.hypot(dx, dy);
-  if (len < 1) return `M ${f(start.x)} ${f(start.y)} L ${f(end.x)} ${f(end.y)}`;
-  const ux = dx / len;
-  const uy = dy / len;
-  const px = -uy;
-  const py = ux;
-  const amplitude = 5;
-  const step = 12;
-  const segments = Math.max(1, Math.round(len / step));
-  const points: Point[] = [{ ...start }];
-  for (let i = 1; i < segments; i += 1) {
-    const t = i / segments;
-    const offset = i % 2 === 0 ? -amplitude : amplitude;
-    points.push({
-      x: start.x + dx * t + px * offset,
-      y: start.y + dy * t + py * offset,
-    });
-  }
-  points.push({ ...end });
-  return `M ${points.map((p) => `${f(p.x)} ${f(p.y)}`).join(" L ")}`;
-}
 
 function ecomapNoteLabel(note: string, mid: Point): string {
   const width = Math.max(24, [...note].length * 11 + 10);
@@ -221,8 +177,15 @@ function renderPerson(person: Person, pos: NodePos): string[] {
   return parts;
 }
 
-function renderRelations(ast: CaregramAST, layout: LayoutResult): string[] {
+function renderRelations(
+  ast: CaregramAST,
+  layout: LayoutResult,
+): { parts: string[]; segments: RelationSegment[] } {
   const parts: string[] = [];
+  const segments: RelationSegment[] = [];
+  const addSegment = (a: Point, b: Point): void => {
+    segments.push({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } });
+  };
 
   for (const rel of ast.relations) {
     if (
@@ -237,6 +200,7 @@ function renderRelations(ast: CaregramAST, layout: LayoutResult): string[] {
       parts.push(
         `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="#24292f" stroke-width="2"${dash} />`,
       );
+      addSegment(a, b);
       if (rel.type === "divorced") {
         const mx = (a.x + b.x) / 2;
         const my = (a.y + b.y) / 2;
@@ -265,82 +229,115 @@ function renderRelations(ast: CaregramAST, layout: LayoutResult): string[] {
       parts.push(
         `<line x1="${f(anchorX)}" y1="${f(anchorY)}" x2="${f(anchorX)}" y2="${f(midY)}" stroke="#24292f" stroke-width="1.8" />`,
       );
+      addSegment({ x: anchorX, y: anchorY }, { x: anchorX, y: midY });
       if (children.length > 1) {
         const minX = Math.min(...children.map((c) => c.x));
         const maxX = Math.max(...children.map((c) => c.x));
         parts.push(
           `<line x1="${f(minX)}" y1="${f(midY)}" x2="${f(maxX)}" y2="${f(midY)}" stroke="#24292f" stroke-width="1.8" />`,
         );
+        addSegment({ x: minX, y: midY }, { x: maxX, y: midY });
       }
       for (const child of children) {
         parts.push(
           `<line x1="${f(child.x)}" y1="${f(midY)}" x2="${f(child.x)}" y2="${f(child.y - 24)}" stroke="#24292f" stroke-width="1.8" />`,
         );
+        addSegment({ x: child.x, y: midY }, { x: child.x, y: child.y - 24 });
       }
     }
   }
 
-  return parts;
+  return { parts, segments };
 }
 
 function renderEcomaps(
   ast: CaregramAST,
   layout: LayoutResult,
+  relationSegments: RelationSegment[],
 ): { lines: string[]; labels: string[] } {
   const lines: string[] = [];
   const labels: string[] = [];
+  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
+  const bounds = {
+    minX: 8,
+    maxX: Math.max(8, layout.width - 8),
+    minY: 38,
+    maxY: Math.max(38, layout.height - legendHeight - 6),
+  };
+  const existingRoutes: Point[][] = [];
+  const allNodes = Object.entries(layout.nodes);
+  const diagramCenter = {
+    x: layout.width / 2,
+    y: Math.max(1, layout.height - legendHeight) / 2,
+  };
 
-  ast.ecomaps.forEach((ec, index) => {
+  ast.ecomaps.forEach((ec) => {
     const a = layout.nodes[ec.from];
     const b = layout.nodes[ec.to];
     if (!a || !b) return;
-    const seg = trimmedSegment(a, b, 25);
-    if (!seg) return;
+    const others = allNodes
+      .filter(([id]) => id !== ec.from && id !== ec.to)
+      .map(([id, node]) => ({
+        id,
+        center: { x: node.x, y: node.y },
+      }));
+    const route = routeEcomapCurve({
+      from: { x: a.x, y: a.y },
+      to: { x: b.x, y: b.y },
+      fromId: ec.from,
+      toId: ec.to,
+      center: diagramCenter,
+      others,
+      nodeRadius: PERSON_ENDPOINT_RADIUS,
+      relationSegments,
+      bounds,
+      existingRoutes,
+      wave: ec.line === "stress",
+    });
+    if (!route) return;
+    existingRoutes.push(route.samples);
 
-    const baseMid: Point = {
-      x: (seg.start.x + seg.end.x) / 2,
-      y: (seg.start.y + seg.end.y) / 2,
-    };
-
-    if (ec.line === "conflict" || ec.line === "abuse") {
-      const width = intensityWidth(ec.intensity);
-      const dash = ec.line === "conflict" ? ' stroke-dasharray="5 4"' : "";
-      lines.push(
-        `<line x1="${f(seg.start.x)}" y1="${f(seg.start.y)}" x2="${f(seg.end.x)}" y2="${f(seg.end.y)}" stroke="#cf222e" stroke-width="${f(width)}"${dash}${arrowAttrs("cg-arrow-red", ec.direction)} />`,
-      );
-      if (ec.note) {
-        labels.push(ecomapNoteLabel(ec.note, baseMid));
-      }
-      return;
-    }
-
-    let path: string;
-    let mid = baseMid;
-
-    if (ec.line === "stress") {
-      path = zigzagPath(seg.start, seg.end);
-    } else {
-      const offset = Math.min(48, seg.len * 0.18) * (index % 2 === 0 ? 1 : -1);
-      const cx = baseMid.x + -seg.uy * offset * 2;
-      const cy = baseMid.y + seg.ux * offset * 2;
-      path = `M ${f(seg.start.x)} ${f(seg.start.y)} Q ${f(cx)} ${f(cy)} ${f(seg.end.x)} ${f(seg.end.y)}`;
-      mid = {
-        x: 0.25 * seg.start.x + 0.5 * cx + 0.25 * seg.end.x,
-        y: 0.25 * seg.start.y + 0.5 * cy + 0.25 * seg.end.y,
-      };
-    }
-
+    const isRed = ec.line === "conflict" || ec.line === "abuse";
     const style = ECOMAP_STYLES[ec.line];
+    const stroke = isRed ? "#cf222e" : "#57606a";
+    const width = isRed ? intensityWidth(ec.intensity) : style.width;
+    const dash =
+      ec.line === "conflict"
+        ? ' stroke-dasharray="5 4"'
+        : ec.line === "weak"
+          ? style.dash
+          : "";
+    const marker = isRed ? "cg-arrow-red" : "cg-arrow-dark";
     lines.push(
-      `<path d="${path}" fill="none" stroke="#57606a" stroke-width="${f(style.width)}"${style.dash} stroke-linecap="round" stroke-linejoin="round"${arrowAttrs("cg-arrow-dark", ec.direction)} />`,
+      `<path data-role="ecomap" data-line="${ec.line}" d="${route.path}" fill="none" stroke="${stroke}" stroke-width="${f(width)}"${dash} stroke-linecap="round" stroke-linejoin="round"${arrowAttrs(marker, ec.direction)} />`,
     );
 
     if (ec.note) {
-      labels.push(ecomapNoteLabel(ec.note, mid));
+      labels.push(ecomapNoteLabel(ec.note, route.mid));
     }
   });
 
   return { lines, labels };
+}
+
+function legendCurvePath(x: number, baseY: number, stress: boolean): string {
+  if (!stress) {
+    return `M ${f(x)} ${f(baseY)} Q ${f(x + 18)} ${f(baseY - 16)} ${f(x + 36)} ${f(baseY)}`;
+  }
+  const points: Point[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    points.push({
+      x: x + 36 * t,
+      y:
+        baseY +
+        4 *
+          Math.sin(2 * Math.PI * 3 * t) *
+          Math.min(1, Math.sin(Math.PI * t) * 4),
+    });
+  }
+  return catmullRomPath(points, false);
 }
 
 function renderLegend(ast: CaregramAST, layout: LayoutResult): string[] {
@@ -371,23 +368,20 @@ function renderLegend(ast: CaregramAST, layout: LayoutResult): string[] {
     const col = index % 3;
     const x = 20 + col * 200;
     const baseY = layout.height - 66 + row * 26;
-    if (item.line === "conflict" || item.line === "abuse") {
-      const dash = item.line === "conflict" ? ' stroke-dasharray="5 4"' : "";
-      parts.push(
-        `<line x1="${x}" y1="${baseY}" x2="${x + 36}" y2="${baseY}" stroke="#cf222e" stroke-width="2"${dash} />`,
-      );
-    } else if (item.line === "stress") {
-      const style = ECOMAP_STYLES[item.line];
-      const d = zigzagPath({ x, y: baseY }, { x: x + 36, y: baseY });
-      parts.push(
-        `<path d="${d}" fill="none" stroke="#57606a" stroke-width="${f(style.width)}" stroke-linecap="round" stroke-linejoin="round" />`,
-      );
-    } else {
-      const style = ECOMAP_STYLES[item.line];
-      parts.push(
-        `<line x1="${x}" y1="${baseY}" x2="${x + 36}" y2="${baseY}" stroke="#57606a" stroke-width="${f(style.width)}"${style.dash} stroke-linecap="round" />`,
-      );
-    }
+    const isRed = item.line === "conflict" || item.line === "abuse";
+    const style = ECOMAP_STYLES[item.line];
+    const dash =
+      item.line === "conflict"
+        ? ' stroke-dasharray="5 4"'
+        : item.line === "weak"
+          ? style.dash
+          : "";
+    const stroke = isRed ? "#cf222e" : "#57606a";
+    const width = isRed ? 2 : style.width;
+    const d = legendCurvePath(x, baseY, item.line === "stress");
+    parts.push(
+      `<path data-role="ecomap-legend" d="${d}" fill="none" stroke="${stroke}" stroke-width="${f(width)}"${dash} stroke-linecap="round" stroke-linejoin="round" />`,
+    );
     parts.push(
       `<text x="${x + 44}" y="${baseY + 4}" font-size="10.5" fill="#57606a">${esc(item.label)}</text>`,
     );
@@ -421,24 +415,44 @@ export function renderCaregramSVG(ast: CaregramAST): string {
     );
   }
 
-  // 同居枠・世帯枠
+  // 同居枠・世帯枠（アメーバ状の曲線）
+  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
+  const householdBounds = {
+    minX: 50,
+    minY: 50,
+    maxX: Math.max(50, layout.width - 50),
+    maxY: Math.max(50, layout.height - legendHeight - 40),
+  };
   for (const box of layout.households) {
-    const dash = box.household.style === "solid" ? "" : ' stroke-dasharray="6 4"';
+    const memberIds = new Set(box.household.members);
+    const members = box.household.members
+      .map((id) => layout.nodes[id])
+      .filter((node): node is NodePos => Boolean(node))
+      .map((node) => ({ x: node.x, y: node.y }));
+    if (members.length === 0) continue;
+    const others = Object.entries(layout.nodes)
+      .filter(([id]) => !memberIds.has(id))
+      .map(([, node]) => ({ x: node.x, y: node.y }));
+    const outline = buildHouseholdOutline(members, others, householdBounds);
+    if (!outline.path) continue;
+    const dash =
+      box.household.style === "solid" ? "" : ' stroke-dasharray="6 4"';
     parts.push(
-      `<rect x="${f(box.x)}" y="${f(box.y)}" width="${f(box.width)}" height="${f(box.height)}" rx="12" fill="rgba(9,105,218,0.03)" stroke="#57606a" stroke-width="1.5"${dash} />`,
+      `<path data-role="household" data-id="${esc(box.household.id)}" d="${outline.path}" fill="${esc(box.household.fill)}" fill-rule="evenodd" stroke="#57606a" stroke-width="1.5"${dash} />`,
     );
     if (box.household.label) {
       parts.push(
-        `<text x="${f(box.x + 10)}" y="${f(box.y - 6)}" font-size="11" fill="#57606a" font-weight="600">${esc(box.household.label)}</text>`,
+        `<text x="${f(outline.labelPoint.x)}" y="${f(outline.labelPoint.y)}" text-anchor="middle" font-size="11" fill="#57606a" font-weight="600">${esc(box.household.label)}</text>`,
       );
     }
   }
 
   // ジェノグラム関係線
-  parts.push(...renderRelations(ast, layout));
+  const relations = renderRelations(ast, layout);
+  parts.push(...relations.parts);
 
   // エコマップ関係線（人物ノードの下に敷く）
-  const ecomaps = renderEcomaps(ast, layout);
+  const ecomaps = renderEcomaps(ast, layout, relations.segments);
   parts.push(...ecomaps.lines);
 
   // 人物ノード

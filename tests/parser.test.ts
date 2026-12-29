@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeCaregram, encodeCaregram } from "../src/encode";
+import { buildHouseholdOutline, type Point } from "../src/geometry";
+import { computeLayout } from "../src/layout";
 import { CaregramParseError, parseCaregram } from "../src/parser";
 import { renderCaregramSVG } from "../src/renderer";
 import { SAMPLE_DSL } from "../src/sample";
@@ -13,6 +15,131 @@ function getErrors(input: string): string[] {
     throw error;
   }
   assert.fail("エラーが発生しませんでした");
+}
+
+interface SvgCurve {
+  line: string;
+  d: string;
+}
+
+function extractEcomapCurves(svg: string): SvgCurve[] {
+  const result: SvgCurve[] = [];
+  for (const match of svg.matchAll(/<path\b[^>]*data-role="ecomap"[^>]*\/>/g)) {
+    const tag = match[0];
+    const line = /data-line="([^"]+)"/.exec(tag)?.[1] ?? "";
+    const d = /d="([^"]+)"/.exec(tag)?.[1] ?? "";
+    result.push({ line, d });
+  }
+  return result;
+}
+
+function parseCubicEndpoints(d: string): {
+  p0: Point;
+  c1: Point;
+  c2: Point;
+  p3: Point;
+} {
+  const tokens = d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) ?? [];
+  let index = 0;
+  let p0: Point = { x: 0, y: 0 };
+  let c1: Point | undefined;
+  let c2: Point = { x: 0, y: 0 };
+  let p3: Point = { x: 0, y: 0 };
+  while (index < tokens.length) {
+    const command = tokens[index++];
+    if (command === "M") {
+      p0 = { x: Number(tokens[index++]), y: Number(tokens[index++]) };
+    } else if (command === "C") {
+      const nextC1 = {
+        x: Number(tokens[index++]),
+        y: Number(tokens[index++]),
+      };
+      c2 = { x: Number(tokens[index++]), y: Number(tokens[index++]) };
+      p3 = { x: Number(tokens[index++]), y: Number(tokens[index++]) };
+      if (!c1) c1 = nextC1;
+    }
+  }
+  assert.ok(c1);
+  return { p0, c1, c2, p3 };
+}
+
+function sampleSvgPath(d: string): Point[] {
+  const tokens = d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) ?? [];
+  const points: Point[] = [];
+  let index = 0;
+  let command = "";
+  let current: Point = { x: 0, y: 0 };
+  const number = (): number => Number(tokens[index++]);
+  while (index < tokens.length) {
+    if (/^[A-Za-z]$/.test(tokens[index])) {
+      command = tokens[index++];
+      if (command === "Z") break;
+    }
+    if (command === "M") {
+      current = { x: number(), y: number() };
+      points.push(current);
+      command = "L";
+    } else if (command === "L") {
+      current = { x: number(), y: number() };
+      points.push(current);
+    } else if (command === "Q") {
+      const control = { x: number(), y: number() };
+      const end = { x: number(), y: number() };
+      const start = current;
+      for (let i = 1; i <= 24; i += 1) {
+        const t = i / 24;
+        const mt = 1 - t;
+        points.push({
+          x: mt * mt * start.x + 2 * mt * t * control.x + t * t * end.x,
+          y: mt * mt * start.y + 2 * mt * t * control.y + t * t * end.y,
+        });
+      }
+      current = end;
+    } else if (command === "C") {
+      const c1 = { x: number(), y: number() };
+      const c2 = { x: number(), y: number() };
+      const end = { x: number(), y: number() };
+      const start = current;
+      for (let i = 1; i <= 24; i += 1) {
+        const t = i / 24;
+        const mt = 1 - t;
+        points.push({
+          x:
+            mt ** 3 * start.x +
+            3 * mt * mt * t * c1.x +
+            3 * mt * t * t * c2.x +
+            t ** 3 * end.x,
+          y:
+            mt ** 3 * start.y +
+            3 * mt * mt * t * c1.y +
+            3 * mt * t * t * c2.y +
+            t ** 3 * end.y,
+        });
+      }
+      current = end;
+    } else {
+      throw new Error(`未対応の SVG パスコマンド: ${command}`);
+    }
+  }
+  return points;
+}
+
+function isInsideEvenOdd(point: Point, loops: Point[][]): boolean {
+  let inside = false;
+  for (const loop of loops) {
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i, i += 1) {
+      const a = loop[i];
+      const b = loop[j];
+      if (
+        (a.y > point.y) !== (b.y > point.y) &&
+        point.x <
+          ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+      ) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
 }
 
 test("サンプル DSL を新仕様として解析できる", () => {
@@ -123,8 +250,34 @@ ecomaps:
   assert.equal(ast.persons.c.label, "太郎");
   assert.equal(ast.households[0].style, "dashed");
   assert.equal(ast.households[0].kind, "co_residence");
+  assert.equal(ast.households[0].fill, "rgba(9,105,218,0.03)");
   assert.equal(ast.ecomaps[0].direction, "from_to");
   assert.equal(ast.ecomaps[0].intensity, "medium");
+});
+
+test("世帯の塗りつぶし fill を指定でき、既定値と不正値を扱う", () => {
+  const { ast } = parseCaregram(`
+persons:
+  a: {}
+  b: {}
+households:
+  - { id: h1, members: [a], fill: "#eef6ff" }
+  - { id: h2, members: [b], fill: "none" }
+  - { id: h3, members: [a], fill: "rgba(9, 105, 218, 0.1)" }
+`);
+  assert.equal(ast.households[0].fill, "#eef6ff");
+  assert.equal(ast.households[1].fill, "none");
+  assert.equal(ast.households[2].fill, "rgba(9, 105, 218, 0.1)");
+
+  const errors = getErrors(`
+persons:
+  a: {}
+households:
+  - { id: h1, members: [a], fill: "url(#evil)" }
+  - { id: h2, members: [a], fill: "" }
+`);
+  assert.ok(errors.some((e) => e.startsWith("households[0].fill:")));
+  assert.ok(errors.some((e) => e.startsWith("households[1].fill:")));
 });
 
 test("型不正・未定義項目・未対応の値をパス付きで報告する", () => {
@@ -147,6 +300,7 @@ households:
     style: dotted
     kind: other
     members: "p1"
+    fill: "url(#evil)"
   - id: h1
     members: [p1]
   - id: h1
@@ -173,6 +327,7 @@ ecomaps:
   assert.ok(errors.some((e) => e.startsWith("households[0].style:")));
   assert.ok(errors.some((e) => e.startsWith("households[0].kind:")));
   assert.ok(errors.some((e) => e.startsWith("households[0].members:")));
+  assert.ok(errors.some((e) => e.startsWith("households[0].fill:")));
   assert.ok(errors.some((e) => e.startsWith("households[2].id:")));
   assert.ok(errors.some((e) => e.startsWith("relations[0].from:")));
   assert.ok(errors.some((e) => e.startsWith("relations[0].direction:")));
@@ -253,6 +408,214 @@ ecomaps:
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-dark)\""));
   assert.ok(svg.includes("marker-start=\"url(#cg-arrow-dark)\""));
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-red)\""));
+});
+
+test("エコマップは常に曲線で描画され、人物記号と関係直線に重ならない", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const svg = renderCaregramSVG(ast);
+  const curves = extractEcomapCurves(svg);
+  assert.equal(curves.length, ast.ecomaps.length);
+
+  const relationLines = [
+    ...svg.matchAll(
+      /<line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)"/g,
+    ),
+  ].map((match) => ({
+    a: { x: Number(match[1]), y: Number(match[2]) },
+    b: { x: Number(match[3]), y: Number(match[4]) },
+  }));
+
+  curves.forEach((curve, index) => {
+    const ecomap = ast.ecomaps[index];
+    assert.ok(!/[A-Za-z]/.test(curve.d.replace(/[MCQZ]/g, "")));
+    assert.ok(curve.d.length > 0);
+    assert.ok(/ C /.test(curve.d));
+    const samples = sampleSvgPath(curve.d);
+    for (const [id, node] of Object.entries(layout.nodes)) {
+      if (id === ecomap.from || id === ecomap.to) continue;
+      const minimum = Math.min(
+        ...samples.map((point) =>
+          Math.hypot(point.x - node.x, point.y - node.y),
+        ),
+      );
+      assert.ok(
+        minimum > 27,
+        `${ecomap.from}->${ecomap.to} が人物 ${id} に重なっています`,
+      );
+    }
+
+    const tolerance = 1.5;
+    let overlapLength = 0;
+    for (let i = 0; i < samples.length - 1; i += 1) {
+      const s1 = samples[i];
+      const s2 = samples[i + 1];
+      for (const relation of relationLines) {
+        const horizontal = Math.abs(relation.a.y - relation.b.y) < 0.75;
+        const vertical = Math.abs(relation.a.x - relation.b.x) < 0.75;
+        if (
+          horizontal &&
+          Math.abs(s1.y - relation.a.y) <= tolerance &&
+          Math.abs(s2.y - relation.a.y) <= tolerance
+        ) {
+          overlapLength += Math.max(
+            0,
+            Math.min(
+              Math.max(relation.a.x, relation.b.x),
+              Math.max(s1.x, s2.x),
+            ) -
+              Math.max(
+                Math.min(relation.a.x, relation.b.x),
+                Math.min(s1.x, s2.x),
+              ),
+          );
+        } else if (
+          vertical &&
+          Math.abs(s1.x - relation.a.x) <= tolerance &&
+          Math.abs(s2.x - relation.a.x) <= tolerance
+        ) {
+          overlapLength += Math.max(
+            0,
+            Math.min(
+              Math.max(relation.a.y, relation.b.y),
+              Math.max(s1.y, s2.y),
+            ) -
+              Math.max(
+                Math.min(relation.a.y, relation.b.y),
+                Math.min(s1.y, s2.y),
+              ),
+          );
+        }
+      }
+    }
+    assert.ok(
+      overlapLength < 1.5,
+      `${ecomap.from}->${ecomap.to} が関係直線と重なっています (${overlapLength})`,
+    );
+  });
+
+  const legendPaths = [
+    ...svg.matchAll(/<path\b[^>]*data-role="ecomap-legend"[^>]*\/>/g),
+  ];
+  assert.equal(legendPaths.length, 6);
+  for (const legend of legendPaths) {
+    assert.ok(/ C | Q /.test(legend[0]));
+    const legendD = /d="([^"]+)"/.exec(legend[0])?.[1] ?? "";
+    assert.ok(!/[A-Za-z]/.test(legendD.replace(/[MCQZ]/g, "")));
+  }
+});
+
+test("エコマップの端点は人物中心方向に沿い、曲線は全体中心から外向きに弧を描く", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const center = {
+    x: layout.width / 2,
+    y: (layout.height - 118) / 2,
+  };
+  const svg = renderCaregramSVG(ast);
+  const curves = extractEcomapCurves(svg);
+  assert.equal(curves.length, ast.ecomaps.length);
+
+  const cross = (a: Point, b: Point): number => a.x * b.y - a.y * b.x;
+  const dot = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
+
+  curves.forEach((curve, index) => {
+    const ecomap = ast.ecomaps[index];
+    const from = layout.nodes[ecomap.from];
+    const to = layout.nodes[ecomap.to];
+    const { p0, c1, c2, p3 } = parseCubicEndpoints(curve.d);
+    const startTangent = { x: c1.x - p0.x, y: c1.y - p0.y };
+    const startRadial = { x: p0.x - from.x, y: p0.y - from.y };
+    const endTangent = { x: p3.x - c2.x, y: p3.y - c2.y };
+    const endRadial = { x: p3.x - to.x, y: p3.y - to.y };
+
+    assert.ok(
+      Math.abs(cross(startTangent, startRadial)) /
+        (Math.hypot(startTangent.x, startTangent.y) *
+          Math.hypot(startRadial.x, startRadial.y)) <
+        0.02,
+    );
+    assert.ok(dot(startTangent, startRadial) > 0);
+    assert.ok(
+      Math.abs(cross(endTangent, endRadial)) /
+        (Math.hypot(endTangent.x, endTangent.y) *
+          Math.hypot(endRadial.x, endRadial.y)) <
+        0.02,
+    );
+    assert.ok(dot(endTangent, endRadial) < 0);
+
+    const samples = sampleSvgPath(curve.d);
+    const mid = samples[Math.floor(samples.length / 2)];
+    const chord = { x: to.x - from.x, y: to.y - from.y };
+    const centerSide = cross(chord, { x: center.x - from.x, y: center.y - from.y });
+    const curveSide = cross(chord, { x: mid.x - from.x, y: mid.y - from.y });
+    if (Math.abs(centerSide) > 1) {
+      assert.ok(
+        centerSide * curveSide < 0,
+        `${ecomap.from}->${ecomap.to} が全体中心と反対側に弧を描いていません`,
+      );
+    }
+  });
+});
+
+test("世帯はアメーバ状の閉曲線で members だけを囲み、fill を反映する", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const legendHeight = ast.ecomaps.length > 0 ? 118 : 0;
+  const bounds = {
+    minX: 50,
+    minY: 50,
+    maxX: layout.width - 50,
+    maxY: layout.height - legendHeight - 40,
+  };
+
+  for (const household of ast.households) {
+    const memberIds = new Set(household.members);
+    const members = household.members
+      .map((id) => layout.nodes[id])
+      .filter(Boolean)
+      .map((node) => ({ x: node.x, y: node.y }));
+    const others = Object.entries(layout.nodes)
+      .filter(([id]) => !memberIds.has(id))
+      .map(([, node]) => ({ x: node.x, y: node.y }));
+    const outline = buildHouseholdOutline(members, others, bounds);
+    assert.ok(outline.path.includes(" C "));
+    assert.ok(outline.path.endsWith("Z"));
+    assert.ok(!/\bL\b/.test(outline.path));
+    for (const [id, node] of Object.entries(layout.nodes)) {
+      const inside = isInsideEvenOdd({ x: node.x, y: node.y }, outline.loops);
+      assert.equal(
+        inside,
+        memberIds.has(id),
+        `${household.id}: ${id} の内包状態が不正です`,
+      );
+    }
+  }
+
+  const svg = renderCaregramSVG(ast);
+  assert.ok(!/<rect[^>]*rx="12"/.test(svg));
+  const householdPaths = [
+    ...svg.matchAll(/<path\b[^>]*data-role="household"[^>]*\/>/g),
+  ];
+  assert.equal(householdPaths.length, ast.households.length);
+
+  const parsed = parseCaregram(`
+persons:
+  a: { sex: F }
+  b: { sex: M }
+households:
+  - { id: h1, members: [a], fill: "#ffeeaa" }
+  - { id: h2, members: [b], fill: "none" }
+`);
+  const filledSvg = renderCaregramSVG(parsed.ast);
+  assert.ok(
+    /data-id="h1"[^>]*fill="#ffeeaa"/.test(filledSvg) ||
+      /fill="#ffeeaa"[^>]*data-id="h1"/.test(filledSvg),
+  );
+  assert.ok(
+    /data-id="h2"[^>]*fill="none"/.test(filledSvg) ||
+      /fill="none"[^>]*data-id="h2"/.test(filledSvg),
+  );
 });
 
 test("ecomaps が空なら凡例を描画しない", () => {

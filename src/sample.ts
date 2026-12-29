@@ -17,6 +17,7 @@ households:
     kind: co_residence
     members: [p1, c2]
     style: dashed
+    fill: "#eef6ff"
     label: "同居世帯"
   - id: h_son
     kind: household
