@@ -1,4 +1,5 @@
 import { parseDocument } from "yaml";
+import { resolveLayoutConstraints } from "./layout";
 import { DEFAULT_HOUSEHOLD_FILL } from "./types";
 import type {
   CaregramAST,
@@ -10,6 +11,7 @@ import type {
   Household,
   HouseholdKind,
   HouseholdStyle,
+  LayoutConstraint,
   ParseResult,
   Person,
   Relation,
@@ -34,6 +36,7 @@ const TOP_LEVEL_KEYS = new Set([
   "households",
   "relations",
   "ecomaps",
+  "layout",
 ]);
 
 const PERSON_KEYS = new Set([
@@ -70,6 +73,8 @@ const ECOMAP_KEYS = new Set([
   "intensity",
   "note",
 ]);
+
+const LAYOUT_KEYS = new Set(["person", "relative_to", "dx", "dy"]);
 
 const RELATION_TYPES: readonly RelationType[] = [
   "married",
@@ -108,6 +113,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -159,6 +168,7 @@ interface RawSection {
   households: Household[];
   relations: Relation[];
   ecomaps: Ecomap[];
+  layout: LayoutConstraint[];
 }
 
 export function parseCaregram(input: string): ParseResult {
@@ -203,9 +213,11 @@ export function parseCaregram(input: string): ParseResult {
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
     ecomaps: parseEcomaps(v, raw.ecomaps),
+    layout: parseLayout(v, raw.layout),
   };
 
   validateReferences(v, sections);
+  validateLayoutConsistency(v, sections);
   validatePersonWarnings(v, raw.persons, sections.persons);
 
   if (v.errors.length > 0) {
@@ -219,6 +231,7 @@ export function parseCaregram(input: string): ParseResult {
     households: sections.households,
     relations: sections.relations,
     ecomaps: sections.ecomaps,
+    layout: sections.layout,
   };
 
   return { ast, warnings: v.warnings };
@@ -670,6 +683,79 @@ function parseEcomaps(v: Validator, value: unknown): Ecomap[] {
   return ecomaps;
 }
 
+function parseLayout(v: Validator, value: unknown): LayoutConstraint[] {
+  const layout: LayoutConstraint[] = [];
+  if (value === undefined) return layout;
+  if (!Array.isArray(value)) {
+    v.error("layout", "相対配置オブジェクトの配列で指定してください");
+    return layout;
+  }
+
+  const seenPersons = new Set<string>();
+  value.forEach((item, index) => {
+    const path = `layout[${index}]`;
+    if (!isRecord(item)) {
+      v.error(path, "オブジェクトで指定してください");
+      return;
+    }
+    v.unknownKeys(path, item, LAYOUT_KEYS);
+
+    let person = "";
+    if (!isNonEmptyString(item.person)) {
+      v.error(`${path}.person`, "人物 ID を 1 つ指定してください");
+    } else {
+      person = item.person;
+    }
+
+    let relativeTo = "";
+    if (!isNonEmptyString(item.relative_to)) {
+      v.error(`${path}.relative_to`, "人物 ID を 1 つ指定してください");
+    } else {
+      relativeTo = item.relative_to;
+    }
+
+    let dx = 0;
+    if (item.dx !== undefined) {
+      if (isInteger(item.dx)) {
+        dx = item.dx;
+      } else {
+        v.error(`${path}.dx`, "整数で指定してください");
+      }
+    }
+
+    let dy = 0;
+    if (item.dy !== undefined) {
+      if (isInteger(item.dy)) {
+        dy = item.dy;
+      } else {
+        v.error(`${path}.dy`, "整数で指定してください");
+      }
+    }
+
+    if (!person || !relativeTo) return;
+    if (person === relativeTo) {
+      v.error(`${path}.relative_to`, "自身を基準にできません");
+      return;
+    }
+    if (seenPersons.has(person)) {
+      v.error(`${path}.person`, `人物 "${person}" への相対指定が重複しています`);
+      return;
+    }
+    seenPersons.add(person);
+    layout.push({ person, relativeTo, dx, dy });
+  });
+
+  return layout;
+}
+
+function validateLayoutConsistency(v: Validator, sections: RawSection): void {
+  const personIds = Object.keys(sections.persons);
+  const resolved = resolveLayoutConstraints(sections.layout, personIds);
+  if (resolved === null) {
+    v.error("layout", "相対指定の循環に矛盾があります");
+  }
+}
+
 function validateReferences(v: Validator, sections: RawSection): void {
   const personIds = new Set(Object.keys(sections.persons));
 
@@ -714,6 +800,21 @@ function validateReferences(v: Validator, sections: RawSection): void {
       v.warn(
         `ecomaps[${index}].to`,
         `未定義の人物 ID "${ecomap.to}" を参照しています`,
+      );
+    }
+  });
+
+  sections.layout.forEach((entry, index) => {
+    if (!personIds.has(entry.person)) {
+      v.warn(
+        `layout[${index}].person`,
+        `未定義の人物 ID "${entry.person}" を参照しています`,
+      );
+    }
+    if (!personIds.has(entry.relativeTo)) {
+      v.warn(
+        `layout[${index}].relative_to`,
+        `未定義の人物 ID "${entry.relativeTo}" を参照しています`,
       );
     }
   });

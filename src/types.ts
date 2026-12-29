@@ -67,6 +67,13 @@ export interface Ecomap {
   note?: string;
 }
 
+export interface LayoutConstraint {
+  person: string;
+  relativeTo: string;
+  dx: number;
+  dy: number;
+}
+
 export interface CaregramAST {
   version: 1;
   meta: Record<string, string>;
@@ -74,6 +81,7 @@ export interface CaregramAST {
   households: Household[];
   relations: Relation[];
   ecomaps: Ecomap[];
+  layout: LayoutConstraint[];
 }
 
 export interface ParseResult {

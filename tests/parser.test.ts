@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeCaregram, encodeCaregram } from "../src/encode";
 import { buildHouseholdOutline, type Point } from "../src/geometry";
-import { computeLayout } from "../src/layout";
+import { computeLayout, type LayoutResult } from "../src/layout";
 import { CaregramParseError, parseCaregram } from "../src/parser";
 import { renderCaregramSVG } from "../src/renderer";
 import { SAMPLE_DSL } from "../src/sample";
@@ -635,4 +635,222 @@ test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {
   assert.ok(hash.startsWith("v1:"));
   const restored = await decodeCaregram(`#${hash}`);
   assert.equal(restored, SAMPLE_DSL);
+});
+
+const GRID_STEP_X = 170;
+const GRID_STEP_Y = 155;
+
+function gridPosition(layout: LayoutResult, id: string): { col: number; row: number } {
+  const xs = Object.values(layout.nodes).map((n) => n.x);
+  const ys = Object.values(layout.nodes).map((n) => n.y);
+  const node = layout.nodes[id];
+  assert.ok(node, `人物 ${id} が配置されていません`);
+  return {
+    col: Math.round((node.x - Math.min(...xs)) / GRID_STEP_X),
+    row: Math.round((node.y - Math.min(...ys)) / GRID_STEP_Y),
+  };
+}
+
+function assertNoPersonOverlap(layout: LayoutResult, label: string): void {
+  const entries = Object.entries(layout.nodes);
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const [idA, a] = entries[i];
+      const [idB, b] = entries[j];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      assert.ok(
+        distance >= 60,
+        `${label}: ${idA} と ${idB} が重なっています (${distance})`,
+      );
+      const ga = gridPosition(layout, idA);
+      const gb = gridPosition(layout, idB);
+      assert.ok(
+        ga.col !== gb.col || ga.row !== gb.row,
+        `${label}: ${idA} と ${idB} が同じグリッドマスです`,
+      );
+    }
+  }
+}
+
+test("layout セクションを相対指定として解析し、検証する", () => {
+  const { ast, warnings } = parseCaregram(`
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+layout:
+  - { person: c1, relative_to: p1, dx: 2, dy: -1 }
+  - { person: c2, relative_to: c1, dx: -1 }
+`);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(ast.layout, [
+    { person: "c1", relativeTo: "p1", dx: 2, dy: -1 },
+    { person: "c2", relativeTo: "c1", dx: -1, dy: 0 },
+  ]);
+
+  const json = JSON.stringify({
+    persons: { a: {}, b: {} },
+    layout: [{ person: "b", relative_to: "a", dx: -2, dy: 1 }],
+  });
+  const parsedJson = parseCaregram(json);
+  assert.deepEqual(parsedJson.ast.layout, [
+    { person: "b", relativeTo: "a", dx: -2, dy: 1 },
+  ]);
+
+  const warned = parseCaregram(`
+persons: { a: {} }
+layout:
+  - { person: a, relative_to: missing, dx: 1 }
+  - { person: missing2, relative_to: a, dy: 1 }
+`);
+  assert.ok(warned.warnings.some((w) => w.startsWith("layout[0].relative_to:")));
+  assert.ok(warned.warnings.some((w) => w.startsWith("layout[1].person:")));
+
+  const errors = getErrors(`
+persons: { a: {}, b: {} }
+layout:
+  - { person: a, relative_to: b, dx: "1", dy: 1.5, extra: true }
+  - { person: a, relative_to: b, dx: 1 }
+  - { person: a, relative_to: a }
+  - { person: b, relative_to: a, dx: 1, dy: 1 }
+  - { person: a, relative_to: b, dx: -1, dy: -1 }
+`);
+  assert.ok(errors.some((e) => e.startsWith("layout[0].dx:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[0].dy:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[0].extra:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[1].person:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[2].relative_to:")));
+  assert.ok(errors.some((e) => e.startsWith("layout:")));
+
+  assert.ok(
+    getErrors("layout: { person: a }").some((e) => e.startsWith("layout:")),
+  );
+});
+
+test("結婚・離婚・再婚・死別の配偶者は同じ行で隣並びになる", () => {
+  const { ast } = parseCaregram(`
+persons:
+  p1: { sex: F, self: true }
+  p2: { sex: M, deceased: true }
+  p3: { sex: M }
+  p4: { sex: F }
+  p5: { sex: M }
+  p6: { sex: F }
+relations:
+  - { type: married, from: [p2], to: [p1] }
+  - { type: married, from: [p1], to: [p3] }
+  - { type: divorced, from: [p4], to: [p5] }
+  - { type: separated, from: [p5], to: [p6] }
+`);
+  const layout = computeLayout(ast);
+  const positions = Object.fromEntries(
+    Object.keys(ast.persons).map((id) => [id, gridPosition(layout, id)]),
+  );
+  // 死別 (p2) と再婚 (p3) は p1 と同じ行で左右に隣接
+  assert.equal(positions.p2.row, positions.p1.row);
+  assert.equal(positions.p3.row, positions.p1.row);
+  assert.equal(Math.abs(positions.p2.col - positions.p1.col), 1);
+  assert.equal(Math.abs(positions.p3.col - positions.p1.col), 1);
+  // 離婚 (p4-p5) と別居 (p5-p6) も同じ行で隣接
+  assert.equal(positions.p4.row, positions.p5.row);
+  assert.equal(positions.p6.row, positions.p5.row);
+  assert.equal(Math.abs(positions.p4.col - positions.p5.col), 1);
+  assert.equal(Math.abs(positions.p6.col - positions.p5.col), 1);
+  assertNoPersonOverlap(layout, "配偶者隣接");
+});
+
+test("子は親権者側へ寄せず、親ペアの中央を基準に兄弟順で横並びになる", () => {
+  const input = `
+persons:
+  p1: { sex: F, self: true }
+  p2: { sex: M }
+  c1: { sex: F }
+  c2: { sex: M }
+relations:
+  - { type: divorced, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+`;
+  const { ast } = parseCaregram(input);
+  const layout = computeLayout(ast);
+  const p1 = gridPosition(layout, "p1");
+  const p2 = gridPosition(layout, "p2");
+  const c1 = gridPosition(layout, "c1");
+  const c2 = gridPosition(layout, "c2");
+  assert.equal(p1.row, p2.row);
+  assert.equal(c1.row, p1.row + 1);
+  assert.equal(c2.row, c1.row);
+  assert.ok(c1.col < c2.col);
+  assert.equal(
+    (c1.col + c2.col) / 2,
+    (p1.col + p2.col) / 2,
+    "子が片方の親側へ寄っています",
+  );
+  assertNoPersonOverlap(layout, "離婚後の子配置");
+
+  // 親の記述順を入れ替えても子の左右位置は変わらない（親権による偏りがない）
+  const swapped = parseCaregram(input.replace(
+    "from: [p1, p2], to: [c1, c2]",
+    "from: [p2, p1], to: [c1, c2]",
+  )).ast;
+  const swappedLayout = computeLayout(swapped);
+  assert.equal(gridPosition(swappedLayout, "c1").col, c1.col);
+  assert.equal(gridPosition(swappedLayout, "c2").col, c2.col);
+});
+
+test("layout の相対指定は架空グリッドのマス数を守り、連鎖にも対応する", () => {
+  const { ast } = parseCaregram(`
+persons:
+  a: {}
+  b: {}
+  c: {}
+  d: {}
+layout:
+  - { person: b, relative_to: a, dx: 2, dy: 1 }
+  - { person: c, relative_to: b, dx: 0, dy: 1 }
+  - { person: d, relative_to: a, dx: -2, dy: 0 }
+`);
+  const layout = computeLayout(ast);
+  const a = gridPosition(layout, "a");
+  const b = gridPosition(layout, "b");
+  const c = gridPosition(layout, "c");
+  const d = gridPosition(layout, "d");
+  assert.deepEqual(b, { col: a.col + 2, row: a.row + 1 });
+  assert.deepEqual(c, { col: b.col, row: b.row + 1 });
+  assert.deepEqual(d, { col: a.col - 2, row: a.row });
+  assertNoPersonOverlap(layout, "相対指定");
+
+  const svg = renderCaregramSVG(ast);
+  assert.ok(svg.includes("<svg"));
+});
+
+test("相対指定や自動配置で同じマスが競合しても人物同士は重ならない", () => {
+  const { ast } = parseCaregram(`
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+  c3: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2, c3] }
+layout:
+  - { person: c1, relative_to: p1, dx: 1, dy: 1 }
+  - { person: c2, relative_to: p1, dx: 1, dy: 1 }
+  - { person: c3, relative_to: c1, dx: 0, dy: 0 }
+`);
+  const layout = computeLayout(ast);
+  assertNoPersonOverlap(layout, "衝突解消");
+  // 先に指定された c1 は相対指定を維持し、競合する c2 / c3 は近傍の空きマスへ退避する
+  const p1 = gridPosition(layout, "p1");
+  const c1 = gridPosition(layout, "c1");
+  const c2 = gridPosition(layout, "c2");
+  const c3 = gridPosition(layout, "c3");
+  assert.deepEqual(c1, { col: p1.col + 1, row: p1.row + 1 });
+  assert.equal(Math.abs(c2.col - c1.col) + Math.abs(c2.row - c1.row), 1);
+  assert.equal(Math.abs(c3.col - c1.col) + Math.abs(c3.row - c1.row), 1);
 });
