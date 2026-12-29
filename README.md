@@ -33,6 +33,9 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 アプリは `http://127.0.0.1:5173/caregram/`、仕様書は `http://127.0.0.1:8000/` で確認できます。個別に起動する場合は `Caregram: Vite` または `Caregram: MkDocs` を選択してください。
 
+### OpenCode + Ollama
+プロジェクトルートの `opencode.json` で Ollama を設定しています。ホスト側で Ollama を起動し、利用するモデルを取得してから Dev Container 内で OpenCode を起動してください。OpenCode が利用可能な Ollama モデルを自動検出します。
+
 ## AIエージェントの作業履歴
 - Copilot、Antigravity、OpenCode は共通の [AGENTS.md](AGENTS.md) に従い、作業完了時に `.agents/history/` へ1件1ファイルで要約を記録します。
 - 履歴にはJST日時とタイトルを見出しにし、概要に加えて具体的な変更内容も記載します。
