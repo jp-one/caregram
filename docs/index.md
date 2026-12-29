@@ -12,6 +12,11 @@ HL7 FHIR のリソースと Caregram DSL の概念上の対応は、[FHIR 対応
 
 仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
+## 参考資料
+
+- [日本の医療・福祉分野におけるジェノグラム事例 100件](genogram-examples/index.md)
+- [ジェノグラムの書き方・事例集 参照先リンク集](genogram-examples/genogram_links.md)
+
 ## Web アプリ
 
 GitHub Pages で公開されるアプリから、DSL を編集して図を作成できます。
