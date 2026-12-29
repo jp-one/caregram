@@ -34,32 +34,33 @@ export type RelationType =
   | "married"
   | "divorced"
   | "separated"
-  | "parent"
-  | "conflict"
-  | "abuse";
-
-export type RelationDirection = "none" | "from_to" | "to_from" | "both";
-
-export type RelationIntensity = "low" | "medium" | "high";
+  | "parent";
 
 export interface Relation {
   type: RelationType;
   from: string[];
   to: string[];
-  direction: RelationDirection;
-  intensity: RelationIntensity;
   note?: string;
 }
 
-export type EcomapLine = "strong" | "normal" | "weak" | "stress";
+export type EcomapLine =
+  | "strong"
+  | "normal"
+  | "weak"
+  | "stress"
+  | "conflict"
+  | "abuse";
 
 export type EcomapDirection = "none" | "from_to" | "to_from" | "both";
+
+export type EcomapIntensity = "low" | "medium" | "high";
 
 export interface Ecomap {
   from: string;
   to: string;
   line: EcomapLine;
   direction: EcomapDirection;
+  intensity: EcomapIntensity;
   note?: string;
 }
 

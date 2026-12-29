@@ -6,7 +6,7 @@ meta:
 
 persons:
   p1: { sex: F, age: 84, self: true, label: "本人(A)", condition: "要支援2" }
-  p2: { sex: M, age: 86, deceased: true, died_age: 81, death_mark: black, label: "夫" }
+  p2: { sex: M, age: 86, deceased: true, died_age: 81, label: "夫" }
   c1: { sex: M, age: 58, role: [KP, care_sub], dist: "市内30分", label: "長男" }
   c2: { sex: F, age: 55, role: [care_main], kinship: "本人の子", label: "長女" }
   s1: { sex: F, age: 56, label: "長男妻" }
@@ -29,11 +29,10 @@ relations:
   - { type: parent, from: [p1, p2], to: [c1, c2] }
   - { type: married, from: [c1], to: [s1] }
   - { type: parent, from: [c1], to: [g1] }
-  - { type: conflict, from: [c2], to: [c1], intensity: low }
 
 ecomaps:
   - { from: c2, to: p1, line: strong, direction: to_from, note: "毎日・主介護" }
   - { from: c1, to: p1, line: normal, direction: to_from, note: "月2回" }
   - { from: g1, to: p1, line: weak, note: "年1回" }
-  - { from: c2, to: c1, line: stress, direction: from_to, note: "葛藤" }
+  - { from: c2, to: c1, line: conflict, direction: from_to, intensity: low, note: "葛藤" }
 `;

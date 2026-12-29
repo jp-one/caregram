@@ -22,26 +22,26 @@ test("サンプル DSL を新仕様として解析できる", () => {
   assert.equal(ast.meta.case_id, "CASE-042");
   assert.equal(Object.keys(ast.persons).length, 6);
   assert.equal(ast.households.length, 2);
-  assert.equal(ast.relations.length, 5);
+  assert.equal(ast.relations.length, 4);
   assert.equal(ast.ecomaps.length, 4);
 
   const p1 = ast.persons.p1;
   assert.equal(p1.sex, "F");
   assert.equal(p1.self, true);
   assert.equal(p1.condition, "要支援2");
-  assert.equal(p1.deathMark, "black");
+  assert.equal(p1.deathMark, "cross");
 
   const p2 = ast.persons.p2;
   assert.equal(p2.deceased, true);
   assert.equal(p2.diedAge, 81);
-  assert.equal(p2.deathMark, "black");
+  assert.equal(p2.deathMark, "cross");
 
-  const conflict = ast.relations.find((rel) => rel.type === "conflict");
+  const conflict = ast.ecomaps.find((ec) => ec.line === "conflict");
   assert.equal(conflict?.intensity, "low");
   assert.equal(conflict?.direction, "from_to");
+  assert.equal(conflict?.note, "葛藤");
 
   const married = ast.relations.find((rel) => rel.type === "married");
-  assert.equal(married?.direction, "none");
   assert.equal(married?.note, "1962");
 
   const strong = ast.ecomaps[0];
@@ -51,6 +51,7 @@ test("サンプル DSL を新仕様として解析できる", () => {
 
   const weak = ast.ecomaps.find((ec) => ec.line === "weak");
   assert.equal(weak?.direction, "none");
+  assert.equal(weak?.intensity, "medium");
 });
 
 test("JSON 副形式も同じモデルとして解析できる", () => {
@@ -79,10 +80,11 @@ test("JSON 副形式も同じモデルとして解析できる", () => {
     kinship: undefined,
     condition: undefined,
     residence: undefined,
-    deathMark: "black",
+    deathMark: "cross",
   });
-  assert.equal(ast.relations[0].direction, "none");
   assert.equal(ast.ecomaps[0].line, "strong");
+  assert.equal(ast.ecomaps[0].direction, "none");
+  assert.equal(ast.ecomaps[0].intensity, "medium");
 });
 
 test("クォート内のコロンと # は保持され、クォート外のコメントは除去される", () => {
@@ -109,20 +111,20 @@ households:
     members: [a]
 relations:
   - { type: "parent", from: [a], to: [b, c] }
-  - { type: "abuse", from: [b], to: [a] }
+ecomaps:
+  - { from: b, to: a, line: abuse }
 `);
   assert.equal(ast.persons.a.sex, "U");
   assert.equal(ast.persons.a.label, "a");
   assert.equal(ast.persons.a.self, false);
   assert.equal(ast.persons.a.deceased, false);
-  assert.equal(ast.persons.a.deathMark, "black");
+  assert.equal(ast.persons.a.deathMark, "cross");
   assert.equal(ast.persons.b.label, "長女");
   assert.equal(ast.persons.c.label, "太郎");
   assert.equal(ast.households[0].style, "dashed");
   assert.equal(ast.households[0].kind, "co_residence");
-  assert.equal(ast.relations[0].direction, "none");
-  assert.equal(ast.relations[1].direction, "from_to");
-  assert.equal(ast.relations[1].intensity, "medium");
+  assert.equal(ast.ecomaps[0].direction, "from_to");
+  assert.equal(ast.ecomaps[0].intensity, "medium");
 });
 
 test("型不正・未定義項目・未対応の値をパス付きで報告する", () => {
@@ -153,10 +155,11 @@ relations:
   - { type: married, from: [p1, p2], to: [p1], direction: nope, intensity: low }
   - { type: divorced, from: [p1], to: [p2], direction: none }
   - { type: parent, from: [p1], to: [p2], intensity: high }
-  - { type: unknown, from: [p1], to: [p2] }
+  - { type: conflict, from: [p1], to: [p2] }
 ecomaps:
   - { from: [p1], to: p2, line: huge, direction: anywhere }
-  - { from: p1, to: p2, extra: 1 }
+  - { from: p1, to: p2, extra: 1, intensity: high }
+  - { from: p1, to: p2, line: conflict, intensity: high, direction: from_to }
 `);
   assert.ok(errors.some((e) => e.startsWith("version:")));
   assert.ok(errors.some((e) => e.startsWith("meta.case_id:")));
@@ -173,6 +176,7 @@ ecomaps:
   assert.ok(errors.some((e) => e.startsWith("households[2].id:")));
   assert.ok(errors.some((e) => e.startsWith("relations[0].from:")));
   assert.ok(errors.some((e) => e.startsWith("relations[0].direction:")));
+  assert.ok(errors.some((e) => e.startsWith("relations[0].intensity:")));
   assert.ok(errors.some((e) => e.startsWith("relations[1].direction:")));
   assert.ok(errors.some((e) => e.startsWith("relations[2].intensity:")));
   assert.ok(errors.some((e) => e.startsWith("relations[3].type:")));
@@ -180,6 +184,7 @@ ecomaps:
   assert.ok(errors.some((e) => e.startsWith("ecomaps[0].line:")));
   assert.ok(errors.some((e) => e.startsWith("ecomaps[0].direction:")));
   assert.ok(errors.some((e) => e.startsWith("ecomaps[1].extra:")));
+  assert.ok(errors.some((e) => e.startsWith("ecomaps[1].intensity:")));
 });
 
 test("YAML 構文エラーと重複キーを検出する", () => {
@@ -212,20 +217,21 @@ ecomaps:
   assert.ok(svg.includes("p1"));
 });
 
-test("レンダラーが死亡マーク・虐待矢印・エコマップ線と凡例を描画する", () => {
+test("レンダラーが人物記号・虐待矢印・エコマップ線と凡例を描画する", () => {
   const { ast } = parseCaregram(`
 meta:
   as_of: 2026-12-28
 persons:
   p1: { sex: F, deceased: true, died_age: 81, death_mark: black, label: "夫" }
   p2: { sex: M, death_mark: cross, deceased: true, label: "父" }
-  p3: { sex: F, self: true, label: "本人", kinship: "母", condition: "要支援2", residence: "自宅", dist: "市内" }
+  p3: { sex: F, age: 55, self: true, label: "本人", kinship: "母", role: [KP2, care_main], condition: "要支援2", residence: "自宅", dist: "市内" }
 relations:
-  - { type: abuse, from: [p3], to: [p1], direction: from_to, intensity: high }
   - { type: parent, from: [p1, p2], to: [p3] }
 ecomaps:
   - { from: p3, to: p1, line: strong, direction: to_from, note: "毎日 <支援>" }
   - { from: p3, to: p2, line: stress, direction: both, note: "葛藤" }
+  - { from: p2, to: p1, line: abuse, direction: from_to, intensity: high, note: "虐待" }
+  - { from: p2, to: p3, line: conflict, direction: to_from, intensity: low, note: "葛藤矢印" }
 `);
   const svg = renderCaregramSVG(ast);
   assert.ok(svg.includes("cg-arrow-red"));
@@ -233,13 +239,20 @@ ecomaps:
   assert.ok(svg.includes('stroke="#cf222e"'));
   assert.ok(svg.includes("毎日 &lt;支援&gt;"));
   assert.ok(svg.includes("葛藤"));
+  assert.ok(svg.includes("虐待"));
   assert.ok(svg.includes("凡例（エコマップ）"));
   assert.ok(svg.includes("基準日: 2026-12-28"));
   assert.ok(svg.includes('fill="#24292f"'));
+  assert.ok(svg.includes("主"));
+  assert.ok(!svg.includes("主介護"));
+  assert.ok(svg.includes("★2"));
+  assert.ok(svg.includes(">母</text>"));
+  assert.ok(svg.includes("55歳"));
   assert.ok(svg.includes("要支援2 / 自宅 / 市内"));
   assert.ok(svg.includes("享年81"));
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-dark)\""));
   assert.ok(svg.includes("marker-start=\"url(#cg-arrow-dark)\""));
+  assert.ok(svg.includes("marker-end=\"url(#cg-arrow-red)\""));
 });
 
 test("ecomaps が空なら凡例を描画しない", () => {

@@ -14,15 +14,15 @@ Caregram は、医療・福祉ジェノグラムとエコマップをブラウ�
 | `sex` | `FamilyMemberHistory.sex` 等の性別情報 | `M` / `F` / `U` は Caregram の図形を選ぶ値です。FHIR の値や意味体系との同一性は保証せず、性自認を包括的に表す項目でもありません |
 | `age`、`deceased`、`died_age` | 家族歴で扱う年齢・死亡情報 | 図中の年齢や死亡表示に必要な値に限っています。FHIR の `Age` や `deceased[x]` 等を完全に表現するものではありません |
 | `relations` | `RelatedPerson.relationship`、`FamilyMemberHistory.relationship` | 続柄に関係する概念を参考にしつつ、親子・婚姻などを人物 ID 間の DSL 固有の関係として描きます。FHIR の `CodeableConcept` や用語コードには変換しません |
-| `ecomaps` | 直接対応する FHIR 要素なし | 人物間の関わりの強さ・ストレス・支援の向きを表す図示用の補足線です。FHIR の関係や支援計画のリソースには変換しません |
+| `ecomaps` | 直接対応する FHIR 要素なし | 人物間の関わりの強さ・ストレス・葛藤・虐待・支援の向きを表す図示用の補足線です。FHIR の関係や支援計画のリソースには変換しません |
 | `kinship`、`condition`、`residence`、`death_mark` | 家族歴・状態に関する概念の参考 | 図の補足表示や死亡記号を選ぶための自由文字列・値です。FHIR のコード体系や構造化データではありません |
-| `role` | 患者に関連する人の役割を整理する考え方 | `care_main`、`care_sub`、`KP` 等を図の補足として表示します。これらは Caregram の任意のラベルであり、FHIR 標準コードへの対応付けや検証はありません |
+| `role` | 患者に関連する人の役割を整理する考え方 | `care_main` / `care_sub` は「主」「副」の補足、`KP` はキーパーソン記号として表示します。これらは Caregram の任意のラベルであり、FHIR 標準コードへの対応付けや検証はありません |
 | `households` | 直接対応する単一の FHIR 要素なし | 同居する人物を囲む図形を描画します。世帯枠自体は FHIR リソースとしての世帯やグループではありません |
 | 関係線、エコマップ線、本人の二重枠、配置 | FHIR のリソース要素ではない表示上の情報 | ジェノグラム・エコマップの表現慣行に基づく描画です。FHIR データから図を生成する機能はありません |
 
 ## 2. `RelatedPerson` と `FamilyMemberHistory`
 
-`RelatedPerson` は患者と関係する人物を表すリソースで、患者との関係などを記述します。Caregram の人物・介護者の記述と重なる概念はありますが、Caregram の人物定義をそのまま `RelatedPerson` として扱うことはできません。たとえば、`role: [KP, care_main]` は図に表示する文字列です。FHIR の `relationship` に使うコードや、FHIR 標準の介護者ロールコードを表すとは限りません。
+`RelatedPerson` は患者と関係する人物を表すリソースで、患者との関係などを記述します。Caregram の人物・介護者の記述と重なる概念はありますが、Caregram の人物定義をそのまま `RelatedPerson` として扱うことはできません。たとえば、`role: [KP, care_main]` はキーパーソン記号と「主」のラベルとして図に表示する値です。FHIR の `relationship` に使うコードや、FHIR 標準の介護者ロールコードを表すとは限りません。
 
 `FamilyMemberHistory` は患者の家族歴を記録するリソースです。家族との続柄や性別、年齢、死亡状態など、Caregram の人物属性と重なる情報を扱います。一方、Caregram の目的は家族歴記録に限らず、同居枠や婚姻・別居なども含む関係図の描画です。そのため、ジェノグラム全体を `FamilyMemberHistory` の単一リソースとして表すことは想定していません。
 

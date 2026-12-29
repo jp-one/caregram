@@ -26,7 +26,7 @@ const NODE_SPACING_X = 170;
 const ROW_HEIGHT = 155;
 const MARGIN_X = 95;
 const MARGIN_Y = 90;
-const LEGEND_HEIGHT = 92;
+const LEGEND_HEIGHT = 118;
 
 export function computeLayout(ast: CaregramAST): LayoutResult {
   const ids = Object.keys(ast.persons);

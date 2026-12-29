@@ -48,153 +48,178 @@ ecomaps:
   - { from: c1, to: p1, line: strong, direction: to_from, note: "毎日・主介護" }
 ```
 
-- `relations` は**ジェノグラムの関係線**（人物 ↔ 人物）、`ecomaps` は**エコマップの関係線**（人物 ↔ 人物）です
+- `relations` は**ジェノグラムの関係線**（人物 ↔ 人物）です
+- `ecomaps` は**エコマップの関係線**（人物 ↔ 人物）です
 - どちらも `persons` の人物 ID のみを参照します。エコマップ用の資源ノードや別セクションはありません
 - 同じセクションの重複や、`persons` 内の ID 重複はエラーです
 
-## 3. メタ情報
+## 3. 構成要素
 
-`meta` はキーと文字列値のオブジェクトです。`case_id` は SVG の ID、`as_of` は作成日として図の上部に表示します。それ以外のメタ情報は解析結果には保持されますが、図には表示しません。値は文字列で記述してください。
+この章では `meta`、`persons`、`households`、`relations`、`ecomaps` の各項目を定義します。記号や文字などの表現・描画の方法は「4. 記号カタログ（実務網羅セット）と実装範囲」で説明します。
 
-## 4. 人物
+### 3.1 メタ情報
+
+`meta` はキーと文字列値のオブジェクトです。`case_id` はケースを識別する ID、`as_of` は図の基準日を表します。それ以外のメタ情報は解析結果には保持されます。値は文字列で記述してください。
+
+### 3.2 人物
 
 人物は `persons` 内で一意な ID をキーに定義し、`relations` / `ecomaps` / `households` から参照します。
 
-| 属性 | 型・値 | 既定値・表示 |
+| 属性 | 型・値 | 既定値・内容 |
 | --- | --- | --- |
-| `sex` | `M`、`F`、`U` | 省略時は `U`。`M` は四角、`F` は円、`U` は三角で表示 |
+| `sex` | `M`、`F`、`U` | 省略時は `U`。人物の性別区分 |
 | `label` | 文字列 | 省略時は `kinship`、それもなければ人物 ID |
-| `age` | 0 以上の整数 | 生存人物の図形内に表示 |
-| `self` | `true` / `false` | `true` の人物を二重枠と青系の強調で表示 |
-| `deceased` | `true` / `false` | `true` の人物に `death_mark` に応じた死亡記号を表示 |
-| `died_age` | 0 以上の整数 | 故人のラベルに「享年N」として表示 |
-| `role` | 文字列の配列 | `care_main` は「主介護」、`care_sub` は「副介護」、その他は値をそのまま表示 |
-| `dist` | 文字列 | 補足情報として表示（距離・連絡時間など） |
-| `kinship` | 文字列 | 本人に対する続柄。補足情報として表示し、`label` 省略時は主ラベルにも使用 |
-| `condition` | 文字列 | 健康・障害・要支援区分などの状態。補足情報として表示 |
-| `residence` | 文字列 | 居住形態・施設入所など。補足情報として表示 |
-| `death_mark` | `black` / `cross` | 省略時は `black`。`deceased: true` のとき黒塗り、または `×` を表示 |
+| `age` | 0 以上の整数 | 年齢 |
+| `self` | `true` / `false` | 省略時は `false`。本人かどうか |
+| `deceased` | `true` / `false` | 省略時は `false`。故人かどうか |
+| `died_age` | 0 以上の整数 | 享年 |
+| `role` | 文字列の配列 | 省略時は空。`care_main` は主介護者、`care_sub` は副介護者、`KP` はキーパーソン、`KP1` / `KP2` / `KP3` は順位付きキーパーソン、その他は任意の役割ラベル |
+| `dist` | 文字列 | 距離・連絡時間などの補足情報 |
+| `kinship` | 文字列 | 本人に対する続柄 |
+| `condition` | 文字列 | 健康・障害・要支援区分などの状態 |
+| `residence` | 文字列 | 居住形態・施設入所など |
+| `death_mark` | `black` / `cross` | 省略時は `cross`。`deceased: true` のときの死亡記号の種類 |
 
-- 補足情報は `role`、`kinship`、`condition`、`residence`、`dist` の順に `/` で区切って表示します。ただし `kinship` が `label` のフォールバックに使われた場合は重複表示しません
-- `deceased: true` で `age` のみ指定され `died_age` がない場合は警告を表示し、年齢は図示しません
-- `death_mark` は `deceased: true` のときのみ有効です
-- `sex` は図形選択の値であり、性自認を網羅する分類ではありません
+- `role` にキーパーソンを表す値（`KP`、`KP1` など）を含める場合、順位を付けるときは `KP1` / `KP2` / `KP3` のように記述します
 
-## 5. 世帯
+### 3.3 世帯
 
-`households` は世帯を表すオブジェクトの配列です。世帯内の人物を囲む枠を描画します。
+`households` は世帯を表すオブジェクトの配列です。
 
-| 属性 | 型・値 | 既定値・表示 |
+| 属性 | 型・値 | 既定値・内容 |
 | --- | --- | --- |
 | `id` | 文字列 | 必須。世帯ごとに一意 |
-| `members` | 人物 ID の配列 | 省略時は空。定義された人物を枠に含める |
-| `label` | 文字列 | 指定時は枠の上に表示 |
-| `style` | `solid` / `dashed` | 省略時は `dashed`。`solid` は実線、`dashed` は破線 |
-| `kind` | `co_residence` / `household` | 省略時は `co_residence`。同居枠と世帯枠の意味区分 |
+| `members` | 人物 ID の配列 | 省略時は空。世帯に含まれる人物 |
+| `label` | 文字列 | 世帯のラベル |
+| `style` | `solid` / `dashed` | 省略時は `dashed`。世帯のスタイル区分 |
+| `kind` | `co_residence` / `household` | 省略時は `co_residence`。同居と世帯の意味区分 |
 
-## 6. ジェノグラムの関係線（relations）
+### 3.4 ジェノグラムの関係線（relations）
 
-`relations` は人物間の家族関係・婚姻状態・虐待などを記述します。**このセクションのみが世代配置の計算に使われます。**
+`relations` は人物間の家族関係を記述します。**このセクションのみが世代配置の計算に使われます。**
 
 | フィールド | 型・値 | 既定値 | 内容 |
 | --- | --- | --- | --- |
 | `type` | 下記の関係型 | 必須 | 関係の種類 |
 | `from` | 人物 ID の配列 | 必須 | 起点の人物 |
 | `to` | 人物 ID の配列 | 必須 | 終点の人物 |
-| `direction` | `none` / `from_to` / `to_from` / `both` | 型ごとに異なる | 線の向き。`conflict` / `abuse` は `from_to`、それ以外は `none` |
-| `intensity` | `low` / `medium` / `high` | `medium` | 葛藤・虐待の強さ。`conflict` / `abuse` でのみ指定可能 |
-| `note` | 文字列 | — | 婚姻年・虐待種別などの注記。解析保持のみで図には表示しない |
+| `note` | 文字列 | — | 関係の注記 |
 
-| `type` | 意味 | `from` / `to` | 表示 | `direction` |
-| --- | --- | --- | --- | --- |
-| `married` | 婚姻 | 1 : 1 | 実線 | 指定不可（`none`） |
-| `divorced` | 離婚 | 1 : 1 | 実線と中央の二重斜線 | 指定不可（`none`） |
-| `separated` | 別居 | 1 : 1 | 破線 | 指定不可（`none`） |
-| `parent` | 親子 | 1..n : 1..n | 親から子へ世代をつなぐ線 | 指定不可（`none`） |
-| `conflict` | 葛藤・ストレス | 1 : 1 | 赤色の破線と矢印 | 指定可能（既定 `from_to`） |
-| `abuse` | 虐待 | 1 : 1 | 赤色の矢印 | 指定可能（既定 `from_to`） |
+| `type` | 意味 | `from` / `to` |
+| --- | --- | --- |
+| `married` | 婚姻 | 1 : 1 |
+| `divorced` | 離婚 | 1 : 1 |
+| `separated` | 別居 | 1 : 1 |
+| `parent` | 親子 | 1..n : 1..n |
 
-`married` / `divorced` / `separated` は `to` ではなく `from` と `to` の人物を同じ世代に揃えます。`parent` は `from` を親、`to` を子として世代を下へ伝播します。婚姻・親子などに `direction` を指定した場合や、`conflict` / `abuse` 以外に `intensity` を指定した場合はエラーです。
+`married` / `divorced` / `separated` は `from` と `to` の人物を同じ世代に揃えます。`parent` は `from` を親、`to` を子として世代を下へ伝播します。葛藤・ストレス・虐待は `relations` ではなく `ecomaps` に記述します。
 
-## 7. エコマップの関係線（ecomaps）
+### 3.5 エコマップの関係線（ecomaps）
 
-`ecomaps` は人物同士の関わりの強さ・ストレス・支援の流れを、エコマップの線として記述します。**配置計算には使われず**、`relations` で決まった人物位置の上に別レイヤーで描画します。
+`ecomaps` は人物同士の関わり・支援・ストレス・葛藤・虐待などを記述します。**配置計算には使われません。**
 
 | フィールド | 型・値 | 既定値 | 内容 |
 | --- | --- | --- | --- |
 | `from` | 人物 ID（単一） | 必須 | 線の起点。1 つの ID のみ指定可能 |
 | `to` | 人物 ID（単一） | 必須 | 線の終点。1 つの ID のみ指定可能 |
-| `line` | `strong` / `normal` / `weak` / `stress` | `normal` | 線の形 |
-| `direction` | `none` / `from_to` / `to_from` / `both` | `none` | 働きかけ・支援の流れ。矢先が受け手 |
-| `note` | 文字列 | — | 線沿いに表示する説明文（頻度・内容など） |
+| `line` | 下記の関係線種 | `normal` | 関係の種類 |
+| `direction` | `none` / `from_to` / `to_from` / `both` | `line` による | 働きかけ・支援の流れ。`from_to` は `from` から `to`、`to_from` は `to` から `from`、`both` は両方向 |
+| `intensity` | `low` / `medium` / `high` | `medium` | 葛藤・虐待の強さ。`conflict` / `abuse` でのみ指定可能 |
+| `note` | 文字列 | — | 関係の説明文（頻度・内容など） |
 
-| `line` | 意味 | 表示 |
-| --- | --- | --- |
-| `strong` | 強い・密接な関係 | 太い実線 |
-| `normal` | 通常の関係 | 通常の実線 |
-| `weak` | 弱い・希薄な関係 | 破線 |
-| `stress` | ストレス・対立・葛藤 | ギザギザ線 |
+| `line` | 意味 |
+| --- | --- |
+| `strong` | 強い・密接な関係 |
+| `normal` | 通常の関係 |
+| `weak` | 弱い・希薄な関係 |
+| `stress` | ストレス・対立 |
+| `conflict` | 葛藤 |
+| `abuse` | 虐待 |
 
-- 関係がない場合は `ecomaps` に記述しません（線なし＝つながりなし）
-- `note` は線の中点付近に白背景付きのラベルとして表示します
-- 線は人物記号の境界の間を弧状またはオフセットで結び、`relations` の線と重ならないように描画します
-- `ecomaps` が 1 件以上ある場合は、図の下部に 4 種類の線の凡例と、`meta.as_of` があれば基準日を表示します
-- 色は補助にとどめ、白黒印刷でも線の形で意味を判別できるようにします
+`conflict` / `abuse` の `direction` の既定値は `from_to` で、それ以外の `line` では `none` です。`conflict` / `abuse` 以外に `intensity` を指定した場合はエラーです。関係がない場合は `ecomaps` に記述しません。
 
-## 8. 記号カタログ（実務網羅セット）と実装範囲
+## 4. 記号カタログ（実務網羅セット）と実装範囲
 
-事例集と参照資料から抽出した語彙を、仕様上のカタログとして定義します。**「仕様に定義」と「最小必須セットとして実装」は別**であり、実装範囲は下記のとおりです。
+事例集と参照資料から抽出した語彙を、仕様上のカタログとして定義します。**「仕様に定義」と「最小必須セットとして実装」は別**であり、記号や文字・線などの表現・描画方法と実装範囲は下記のとおりです。
 
-### 8.1 人物記号
+### 4.1 人物記号
 
 | 表現 | 推奨表示 | 最小実装 |
 | --- | --- | --- |
 | `sex: M` / `F` / `U` | 四角 / 円 / 三角 | ○ |
 | `self: true` | 二重枠と青系の強調 | ○（表現は 1 種に固定） |
-| `deceased` + `death_mark: black` | 黒塗り | ○（既定） |
-| `deceased` + `death_mark: cross` | `×` | ○ |
+| `deceased` + `death_mark: cross` | `×` | ○（既定） |
+| `deceased` + `death_mark: black` | 黒塗り | ○ |
 | `deceased` + `death_mark: square` | 黒四角 | 将来 |
-| `age` / `died_age` | 図形内の年齢 / ラベルの享年 | ○ |
-| `kinship` / `condition` / `residence` / `dist` / `role` | 補足情報 | ○（テキスト表示） |
-| キーパーソンの専用記号（☆ 等） | 専用バッジ | 将来 |
+| `kinship` | 人物の図形内に表示 | ○ |
+| `label` | 人物の図形外（下方）に表示。`kinship` と同一の場合は重複表示しない | ○ |
+| `role` | 文字列の配列。`care_main` は「主」、`care_sub` は「副」、その他は値をそのまま表示 | ○（テキスト表示） |
+| `age` / `died_age` | 補足情報として人物の図形外に表示（生存人物は年齢、故人は享年） | ○ |
+| `condition` / `residence` / `dist` | 補足情報として人物の図形外に表示 | ○（テキスト表示） |
+| キーパーソン（`role` の `KP` / `KP1` 等） | 人物の図形の右肩に `★`。順番があれば `★1`、`★2`、`★3` | ○（専用記号の最小実装） |
 | 虐待者・被虐待者の専用記号 | 専用ラベル・記号 | 将来 |
 
-### 8.2 ジェノグラム関係線
+- 補足情報は `age` / `died_age`、`role`、`condition`、`residence`、`dist` の順に `/` で区切って表示します
+- `kinship` と `label` が同じ場合は、図形内の `kinship` のみ表示し、図形外の `label` は重複表示しません
+- `KP` / `KP1` などのキーパーソン指定は `★` 記号として表示し、補足情報の `role` 文字列には含めません
+- `deceased: true` で `age` のみ指定され `died_age` がない場合は警告を表示し、年齢は図示しません
+- `death_mark` は `deceased: true` のときのみ有効です
+- `sex` は図形選択の値であり、性自認を網羅する分類ではありません
+
+### 4.2 ジェノグラム関係線
+
+| 表現 | 意味 | 表示 | 最小実装 |
+| --- | --- | --- | --- |
+| `married` | 婚姻 | 実線 | ○ |
+| `divorced` | 離婚 | 実線と中央の二重斜線 | ○ |
+| `separated` | 別居 | 破線 | ○ |
+| `parent` | 親子 | 親から子へ世代をつなぐ線 | ○ |
+| 再婚・内縁・養子・連れ子・里親・双子 | 再婚・内縁・養子などの家族関係 | 専用の結合・分岐記号 | 将来 |
+
+### 4.3 エコマップ線
 
 | 表現 | 意味 | 最小実装 |
 | --- | --- | --- |
-| `married` / `divorced` / `separated` / `parent` | 婚姻・離婚・別居・親子 | ○ |
-| `conflict` | 葛藤・ストレス（赤破線と矢印） | ○ |
-| `abuse` | 虐待（赤矢印） | ○ |
+| `line: strong` / `normal` / `weak` / `stress` | 強い / 通常 / 希薄 / ストレス | ○ |
+| `line: conflict` | 葛藤（赤色の破線と矢印） | ○ |
+| `line: abuse` | 虐待（赤色の矢印） | ○ |
+| `direction: from_to` / `to_from` / `both` | 支援・働きかけの向き | ○ |
+| `intensity: low` / `medium` / `high` | 葛藤・虐待の強さ | ○ |
+| `note` | 線沿いの説明文 | ○ |
 | `positive` / `close` | 肯定的・親密な関係 | 将来 |
 | `distant` | 希薄な関係 | 将来 |
 | `cut_off` | 絶縁 | 将来 |
 | `control` | 支配 | 将来 |
 | `care` | 支援・介護の向き | 将来 |
-| 再婚・内縁・養子・連れ子・里親・双子 | 専用の結合・分岐記号 | 将来 |
-
-### 8.3 エコマップ線
-
-| 表現 | 意味 | 最小実装 |
-| --- | --- | --- |
-| `line: strong` / `normal` / `weak` / `stress` | 強い / 通常 / 希薄 / ストレス | ○ |
-| `direction: from_to` / `to_from` / `both` | 支援・働きかけの向き | ○ |
-| `note` | 線沿いの説明文 | ○ |
 | 線の資料別バリエーション（線数・×印・色分け） | 表現の揺れ | 将来（仕様には語彙として記載） |
 
-### 8.4 最小必須セットの境界
+- `strong` は太い実線、`normal` は通常の実線、`weak` は破線、`stress` はギザギザ線で表示します
+- `conflict` は赤色の破線と矢印、`abuse` は赤色の矢印で表示し、`intensity` に応じて線の太さを変えます
+- `note` は線の中点付近に白背景付きのラベルとして表示します
+- 線は人物記号の境界の間を弧状またはオフセットで結び、`relations` の線と重ならないように描画します
+- `ecomaps` が 1 件以上ある場合は、図の下部に線種の凡例と、`meta.as_of` があれば基準日を表示します
+- 色は補助にとどめ、白黒印刷でも線の形で意味を判別できるようにします
 
-**実装する**: YAML 1.2 主入力と JSON 副入力、型検証とパス付きエラー報告、`meta` / `persons` / `households` / `relations` / `ecomaps`、人物 12 属性、世帯 5 属性、ジェノグラム関係 6 型、エコマップ 4 線種・3 方向・線沿い説明文、2 レイヤー統合描画、簡易凡例。
+### 4.4 世帯枠とメタ情報
 
-**仕様のみ定義し、実装しない**: 8.1〜8.3 の「将来」項目、エコマップ単独描画、エコマップ線の資料別表現の切り替え。
+- 世帯は `members` の人物を囲む枠で表示します。`style: solid` は実線、`style: dashed`（既定）は破線です
+- 世帯の `label` は枠の上に表示します
+- `kind` は `co_residence`（同居）と `household`（世帯）の意味区分です
+- `meta.case_id` と `meta.as_of` は図の上部に `ID: ...`、`作成日: ...` として表示します。凡例を表示する場合は、`meta.as_of` を基準日としても表示します
 
-## 9. 検証規則
+### 4.5 最小必須セットの境界
 
-- エラー: YAML / JSON 構文エラー、型不正、未定義の項目名、重複する世帯 ID、未対応の値、`version` が 1 以外、`married` 等への `direction` 指定、`conflict` / `abuse` 以外への `intensity` 指定、`ecomaps` の `from` / `to` が配列や空値
+**実装する**: YAML 1.2 主入力と JSON 副入力、型検証とパス付きエラー報告、`meta` / `persons` / `households` / `relations` / `ecomaps`、人物 12 属性、世帯 5 属性、ジェノグラム関係 4 型、エコマップ 6 線種（`strong` / `normal` / `weak` / `stress` / `conflict` / `abuse`）・3 方向・強度・線沿い説明文、キーパーソン記号（`★` / `★1` / `★2` / `★3`）、2 レイヤー統合描画、簡易凡例。
+
+**仕様のみ定義し、実装しない**: 4.1〜4.3 の「将来」項目、エコマップ単独描画、エコマップ線の資料別表現の切り替え。
+
+## 5. 検証規則
+
+- エラー: YAML / JSON 構文エラー、型不正、未定義の項目名、重複する世帯 ID、未対応の値、`version` が 1 以外、`relations` への `conflict` / `abuse` など未対応の関係型、`relations` への `direction` / `intensity` 指定、`ecomaps` の `from` / `to` が配列や空値、`ecomaps` の `conflict` / `abuse` 以外への `intensity` 指定
 - 警告: 未定義の人物 ID 参照、`deceased: true` で `age` のみ指定、`deceased` が `true` でない人物への `death_mark` 指定
 - 未定義 ID の端点は描画しません。警告があっても描画とステータス表示は継続します
 
-## 10. 標準・慣行との関係
+## 6. 標準・慣行との関係
 
 Caregram DSL は、医療・福祉ジェノグラムの表現慣行、GEDCOM、HL7 FHIR の考え方を用途に応じて参照した独自形式です。各標準への適合性や相互運用性は保証しません。
 
@@ -203,11 +228,11 @@ Caregram DSL は、医療・福祉ジェノグラムの表現慣行、GEDCOM、H
 - **GEDCOM 5.5.1 / 7.0** からは、個人 `INDI` と家族単位 `FAM` を識別子で定義・参照する構造を参考にします。人物 ID と関係参照はありますが、GEDCOM のレコード形式、タグ体系、家系史料向けの詳細は実装しません
 - **HL7 FHIR** からは、`RelatedPerson` / `FamilyMemberHistory` が扱う人物・続柄・性別・年齢・死亡などの概念を項目設計の参考にします。FHIR のコード体系やリソース形式を DSL に取り込むものではありません
 
-家族関係は `relations`、エコマップの関係性は `ecomaps`、介護ロールは人物の `role`、同居範囲は `households` に分けて記述します。続柄から介護ロールを推測したり、同居枠を家族関係そのものとして扱ったり、関係性から虐待などを自動推定したりしません。
+家族関係は `relations`、エコマップの関係性（支援・ストレス・葛藤・虐待を含む）は `ecomaps`、介護ロールは人物の `role`、同居範囲は `households` に分けて記述します。続柄から介護ロールを推測したり、同居枠を家族関係そのものとして扱ったり、関係性から虐待などを自動推定したりしません。
 
 三つの参照元から採用する要素・対象外とする要素、および開発の経緯は[開発の経緯と設計の背景](design-background.md)に、FHIR の概念との対応は[FHIR 対応の解説書](fhir-mapping.md)に記載しています。
 
-## 11. 具体例
+## 7. 具体例
 
 次の例は、本人、死亡した配偶者、主介護者である子、同居世帯、エコマップの関係を表します。
 
@@ -219,8 +244,8 @@ meta:
 
 persons:
   p1: { sex: F, age: 84, self: true, label: "本人", condition: "要支援2" }
-  p2: { sex: M, deceased: true, died_age: 81, death_mark: black, label: "夫" }
-  c1: { sex: F, age: 55, role: [KP, care_main], label: "長女" }
+  p2: { sex: M, deceased: true, died_age: 81, label: "夫" }
+  c1: { sex: F, age: 55, role: [KP, care_main], kinship: "長女", label: "長女" }
 
 households:
   - id: h1
@@ -235,6 +260,7 @@ relations:
 ecomaps:
   - { from: c1, to: p1, line: strong, direction: to_from, note: "毎日・主介護" }
   - { from: p1, to: c1, line: normal, direction: both, note: "電話" }
+  - { from: c1, to: p2, line: conflict, direction: from_to, intensity: low, note: "葛藤" }
 ```
 
 JSON でも同じ内容を記述できます。
@@ -245,8 +271,8 @@ JSON でも同じ内容を記述できます。
   "meta": { "case_id": "CASE-042", "as_of": "2026-12-28" },
   "persons": {
     "p1": { "sex": "F", "age": 84, "self": true, "label": "本人", "condition": "要支援2" },
-    "p2": { "sex": "M", "deceased": true, "died_age": 81, "death_mark": "black", "label": "夫" },
-    "c1": { "sex": "F", "age": 55, "role": ["KP", "care_main"], "label": "長女" }
+    "p2": { "sex": "M", "deceased": true, "died_age": 81, "label": "夫" },
+    "c1": { "sex": "F", "age": 55, "role": ["KP", "care_main"], "kinship": "長女", "label": "長女" }
   },
   "households": [
     { "id": "h1", "members": ["p1", "c1"], "style": "dashed", "label": "同居世帯" }
@@ -256,7 +282,9 @@ JSON でも同じ内容を記述できます。
     { "type": "parent", "from": ["p1", "p2"], "to": ["c1"] }
   ],
   "ecomaps": [
-    { "from": "c1", "to": "p1", "line": "strong", "direction": "to_from", "note": "毎日・主介護" }
+    { "from": "c1", "to": "p1", "line": "strong", "direction": "to_from", "note": "毎日・主介護" },
+    { "from": "p1", "to": "c1", "line": "normal", "direction": "both", "note": "電話" },
+    { "from": "c1", "to": "p2", "line": "conflict", "direction": "from_to", "intensity": "low", "note": "葛藤" }
   ]
 }
 ```
@@ -267,27 +295,27 @@ JSON でも同じ内容を記述できます。
        □× 夫 ───── ○◎ 本人
               │        ╲（strong・毎日・主介護）
         ┌- - -┼- - - - - ┐
-        │      │          ● 長女
-        │   ○ 長女        │
-        │ KP / 主介護     │
+        │      │          ○★ 長女
+        │   ○ 長女        │  55歳 / 主
+        │                  │
         └- - 同居世帯 - - ┘
- 凡例（エコマップ）: 強い関係 / 通常の関係 / 弱い関係 / ストレス・対立
+  凡例（エコマップ）: 強い関係 / 通常の関係 / 弱い関係 / ストレス・対立 / 葛藤 / 虐待
 ```
 
-`□` は男性、`○` は女性、`◎` は本人を示す二重枠、`×` は死亡記号の模式表現です。破線枠は同居世帯を表します。エコマップの線は人物間を結び、`note` は線沿いに表示されます。
+`□` は男性、`○` は女性、`◎` は本人を示す二重枠、`×` は死亡記号（`death_mark: cross` の既定）の模式表現です。`★` は人物図形の右肩に表示するキーパーソン記号、図形内の `長女` は `kinship`、図形外の `55歳 / 主` は補足情報です。破線枠は同居世帯を表します。エコマップの線は人物間を結び、`note` は線沿いに表示されます。
 
-## 12. 旧記法からの変更点
+## 8. 旧記法からの変更点
 
 DSL の版数は v1 のままとし、共有 URL のハッシュも `#v1:` 形式を維持します。ただし旧来の行指向記法は受け付けず、以下の構造化記法に置き換えました。
 
 | 旧記法 | 新記法 |
 | --- | --- |
 | `p1: { sex: F, age: 84, self: true, label: "本人" }` | 同左（YAML のフロー形式） |
-| `deceased: true`（斜線固定） | `deceased: true` ＋ `death_mark: black`（既定）／ `cross` |
+| `deceased: true`（斜線固定） | `deceased: true` ＋ `death_mark: cross`（既定）／ `black` |
 | `label` に続柄・疾患を埋め込み | `kinship` / `condition` / `residence` に分離 |
 | `p2 --(married:1962, deceased)--> p1` | `- { type: married, from: [p2], to: [p1], note: "1962" }` |
 | `p1, p2 -> [c1, c2]` | `- { type: parent, from: [p1, p2], to: [c1, c2] }` |
-| `c2 -.(conflict:low).-> c1` | `- { type: conflict, from: [c2], to: [c1], intensity: low }` |
-| エコマップの表現なし | `ecomaps` に `from`, `to`, `line`, `direction`, `note` を記述 |
+| `c2 -.(conflict:low).-> c1` | `ecomaps` に `{ from: c2, to: c1, line: conflict, direction: from_to, intensity: low }` |
+| エコマップの表現なし | `ecomaps` に `from`, `to`, `line`, `direction`, `intensity`, `note` を記述 |
 
 旧記法で作られた共有 URL は、本文が新構文として解釈されないため復元できません。

@@ -1,10 +1,9 @@
 import type {
   CaregramAST,
+  Ecomap,
   EcomapDirection,
   EcomapLine,
   Person,
-  Relation,
-  RelationDirection,
 } from "./types";
 import { computeLayout, type LayoutResult, type NodePos } from "./layout";
 
@@ -22,9 +21,18 @@ function esc(value: string): string {
 }
 
 function roleLabel(role: string): string {
-  if (role === "care_main") return "主介護";
-  if (role === "care_sub") return "副介護";
+  if (role === "care_main") return "主";
+  if (role === "care_sub") return "副";
   return role;
+}
+
+function keyPersonMark(roles: readonly string[]): string | null {
+  for (const role of roles) {
+    const match = /^KP(\d+)?$/.exec(role);
+    if (!match) continue;
+    return match[1] ? `★${match[1]}` : "★";
+  }
+  return null;
 }
 
 function f(value: number): string {
@@ -32,7 +40,7 @@ function f(value: number): string {
   return Object.is(rounded, -0) ? "0" : String(rounded);
 }
 
-function intensityWidth(intensity: Relation["intensity"]): number {
+function intensityWidth(intensity: Ecomap["intensity"]): number {
   if (intensity === "low") return 1.5;
   if (intensity === "high") return 2.6;
   return 2;
@@ -40,7 +48,7 @@ function intensityWidth(intensity: Relation["intensity"]): number {
 
 function arrowAttrs(
   markerId: string,
-  direction: RelationDirection | EcomapDirection,
+  direction: EcomapDirection,
 ): string {
   let attrs = "";
   if (direction === "from_to" || direction === "both") {
@@ -81,6 +89,8 @@ const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   normal: { width: 1.8, dash: "" },
   weak: { width: 1.5, dash: ' stroke-dasharray="6 4"' },
   stress: { width: 1.5, dash: "" },
+  conflict: { width: 2, dash: ' stroke-dasharray="5 4"' },
+  abuse: { width: 2, dash: "" },
 };
 
 function zigzagPath(start: Point, end: Point): string {
@@ -165,35 +175,46 @@ function renderPerson(person: Person, pos: NodePos): string[] {
     );
   }
 
-  if (person.age !== undefined && !person.deceased) {
+  if (person.kinship && person.kinship.trim() !== "") {
     parts.push(
-      `<text x="${f(pos.x)}" y="${f(pos.y + 5)}" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2328">${person.age}</text>`,
+      `<text x="${f(pos.x)}" y="${f(pos.y + 4)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${isBlack ? "#ffffff" : "#1f2328"}">${esc(person.kinship)}</text>`,
     );
   }
 
-  const labelText =
-    person.deceased && person.diedAge !== undefined
-      ? `${person.label}(享年${person.diedAge})`
-      : person.label;
-  parts.push(
-    `<text x="${f(pos.x)}" y="${f(pos.y + r + 18)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2328">${esc(labelText)}</text>`,
-  );
+  const keyMark = keyPersonMark(person.roles);
+  if (keyMark) {
+    parts.push(
+      `<text x="${f(pos.x + r + 8)}" y="${f(pos.y - r - 2)}" text-anchor="middle" font-size="14" font-weight="700" fill="#bf8700">${esc(keyMark)}</text>`,
+    );
+  }
 
-  const subParts = person.roles.map(roleLabel);
-  if (
-    person.kinship &&
-    person.kinship.trim() !== "" &&
-    person.kinship !== person.label
-  ) {
-    subParts.push(person.kinship);
+  const showLabel =
+    person.label.trim() !== "" &&
+    !(person.kinship && person.label === person.kinship);
+  if (showLabel) {
+    parts.push(
+      `<text x="${f(pos.x)}" y="${f(pos.y + r + 18)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2328">${esc(person.label)}</text>`,
+    );
+  }
+
+  const subParts: string[] = [];
+  if (person.deceased) {
+    if (person.diedAge !== undefined) subParts.push(`享年${person.diedAge}`);
+  } else if (person.age !== undefined) {
+    subParts.push(`${person.age}歳`);
+  }
+  for (const role of person.roles) {
+    if (/^KP(\d+)?$/.test(role)) continue;
+    subParts.push(roleLabel(role));
   }
   if (person.condition) subParts.push(person.condition);
   if (person.residence) subParts.push(person.residence);
   if (person.dist) subParts.push(person.dist);
   const subInfo = subParts.join(" / ");
   if (subInfo) {
+    const baseY = pos.y + r + (showLabel ? 33 : 18);
     parts.push(
-      `<text x="${f(pos.x)}" y="${f(pos.y + r + 33)}" text-anchor="middle" font-size="10.5" fill="#0969da">${esc(subInfo)}</text>`,
+      `<text x="${f(pos.x)}" y="${f(baseY)}" text-anchor="middle" font-size="10.5" fill="#0969da">${esc(subInfo)}</text>`,
     );
   }
 
@@ -226,17 +247,6 @@ function renderRelations(ast: CaregramAST, layout: LayoutResult): string[] {
           `<line x1="${f(mx - 1)}" y1="${f(my + 8)}" x2="${f(mx + 7)}" y2="${f(my - 8)}" stroke="#24292f" stroke-width="2" />`,
         );
       }
-    } else if (rel.type === "conflict" || rel.type === "abuse") {
-      const a = layout.nodes[rel.from[0]];
-      const b = layout.nodes[rel.to[0]];
-      if (!a || !b) continue;
-      const seg = trimmedSegment(a, b, 25);
-      if (!seg) continue;
-      const width = intensityWidth(rel.intensity);
-      const dash = rel.type === "conflict" ? ' stroke-dasharray="5 4"' : "";
-      parts.push(
-        `<line x1="${f(seg.start.x)}" y1="${f(seg.start.y)}" x2="${f(seg.end.x)}" y2="${f(seg.end.y)}" stroke="#cf222e" stroke-width="${f(width)}"${dash}${arrowAttrs("cg-arrow-red", rel.direction)} />`,
-      );
     } else if (rel.type === "parent") {
       const parents = rel.from
         .map((id) => layout.nodes[id])
@@ -291,6 +301,19 @@ function renderEcomaps(
       x: (seg.start.x + seg.end.x) / 2,
       y: (seg.start.y + seg.end.y) / 2,
     };
+
+    if (ec.line === "conflict" || ec.line === "abuse") {
+      const width = intensityWidth(ec.intensity);
+      const dash = ec.line === "conflict" ? ' stroke-dasharray="5 4"' : "";
+      lines.push(
+        `<line x1="${f(seg.start.x)}" y1="${f(seg.start.y)}" x2="${f(seg.end.x)}" y2="${f(seg.end.y)}" stroke="#cf222e" stroke-width="${f(width)}"${dash}${arrowAttrs("cg-arrow-red", ec.direction)} />`,
+      );
+      if (ec.note) {
+        labels.push(ecomapNoteLabel(ec.note, baseMid));
+      }
+      return;
+    }
+
     let path: string;
     let mid = baseMid;
 
@@ -323,8 +346,7 @@ function renderEcomaps(
 function renderLegend(ast: CaregramAST, layout: LayoutResult): string[] {
   if (ast.ecomaps.length === 0) return [];
   const parts: string[] = [];
-  const titleY = layout.height - 70;
-  const baseY = layout.height - 44;
+  const titleY = layout.height - 92;
 
   parts.push(
     `<text x="20" y="${titleY}" font-size="11" font-weight="600" fill="#57606a">凡例（エコマップ）</text>`,
@@ -340,17 +362,28 @@ function renderLegend(ast: CaregramAST, layout: LayoutResult): string[] {
     { line: "normal", label: "通常の関係" },
     { line: "weak", label: "弱い関係" },
     { line: "stress", label: "ストレス・対立" },
+    { line: "conflict", label: "葛藤" },
+    { line: "abuse", label: "虐待" },
   ];
 
   items.forEach((item, index) => {
-    const x = 20 + index * 150;
-    const style = ECOMAP_STYLES[item.line];
-    if (item.line === "stress") {
+    const row = Math.floor(index / 3);
+    const col = index % 3;
+    const x = 20 + col * 200;
+    const baseY = layout.height - 66 + row * 26;
+    if (item.line === "conflict" || item.line === "abuse") {
+      const dash = item.line === "conflict" ? ' stroke-dasharray="5 4"' : "";
+      parts.push(
+        `<line x1="${x}" y1="${baseY}" x2="${x + 36}" y2="${baseY}" stroke="#cf222e" stroke-width="2"${dash} />`,
+      );
+    } else if (item.line === "stress") {
+      const style = ECOMAP_STYLES[item.line];
       const d = zigzagPath({ x, y: baseY }, { x: x + 36, y: baseY });
       parts.push(
         `<path d="${d}" fill="none" stroke="#57606a" stroke-width="${f(style.width)}" stroke-linecap="round" stroke-linejoin="round" />`,
       );
     } else {
+      const style = ECOMAP_STYLES[item.line];
       parts.push(
         `<line x1="${x}" y1="${baseY}" x2="${x + 36}" y2="${baseY}" stroke="#57606a" stroke-width="${f(style.width)}"${style.dash} stroke-linecap="round" />`,
       );

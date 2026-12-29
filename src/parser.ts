@@ -4,6 +4,7 @@ import type {
   DeathMark,
   Ecomap,
   EcomapDirection,
+  EcomapIntensity,
   EcomapLine,
   Household,
   HouseholdKind,
@@ -11,8 +12,6 @@ import type {
   ParseResult,
   Person,
   Relation,
-  RelationDirection,
-  RelationIntensity,
   RelationType,
   Sex,
 } from "./types";
@@ -53,43 +52,36 @@ const PERSON_KEYS = new Set([
 
 const HOUSEHOLD_KEYS = new Set(["id", "label", "style", "kind", "members"]);
 
-const RELATION_KEYS = new Set([
-  "type",
+const RELATION_KEYS = new Set(["type", "from", "to", "note"]);
+
+const ECOMAP_KEYS = new Set([
   "from",
   "to",
+  "line",
   "direction",
   "intensity",
   "note",
 ]);
-
-const ECOMAP_KEYS = new Set(["from", "to", "line", "direction", "note"]);
 
 const RELATION_TYPES: readonly RelationType[] = [
   "married",
   "divorced",
   "separated",
   "parent",
-  "conflict",
-  "abuse",
 ];
-
-const DIRECTIONAL_TYPES = new Set<RelationType>(["conflict", "abuse"]);
-
-const DIRECTIONS: readonly RelationDirection[] = [
-  "none",
-  "from_to",
-  "to_from",
-  "both",
-];
-
-const INTENSITIES: readonly RelationIntensity[] = ["low", "medium", "high"];
 
 const ECOMAP_LINES: readonly EcomapLine[] = [
   "strong",
   "normal",
   "weak",
   "stress",
+  "conflict",
+  "abuse",
 ];
+
+const ECOMAP_INTENSITY_LINES = new Set<EcomapLine>(["conflict", "abuse"]);
+
+const INTENSITIES: readonly EcomapIntensity[] = ["low", "medium", "high"];
 
 const ECOMAP_DIRECTIONS: readonly EcomapDirection[] = [
   "none",
@@ -324,7 +316,7 @@ function parsePersons(
       }
     }
 
-    let deathMark: DeathMark = "black";
+    let deathMark: DeathMark = "cross";
     if (item.death_mark !== undefined) {
       if (item.death_mark === "black" || item.death_mark === "cross") {
         deathMark = item.death_mark;
@@ -527,46 +519,6 @@ function parseRelations(v: Validator, value: unknown): Relation[] {
       }
     }
 
-    let direction: RelationDirection =
-      type === "conflict" || type === "abuse" ? "from_to" : "none";
-    if (item.direction !== undefined) {
-      if (
-        typeof item.direction === "string" &&
-        (DIRECTIONS as readonly string[]).includes(item.direction) &&
-        type !== null
-      ) {
-        if (!DIRECTIONAL_TYPES.has(type)) {
-          v.error(`${path}.direction`, `${type} には指定できません`);
-        } else {
-          direction = item.direction as RelationDirection;
-        }
-      } else {
-        v.error(
-          `${path}.direction`,
-          "none / from_to / to_from / both のいずれかを指定してください",
-        );
-      }
-    }
-
-    let intensity: RelationIntensity = "medium";
-    if (item.intensity !== undefined) {
-      if (
-        typeof item.intensity === "string" &&
-        (INTENSITIES as readonly string[]).includes(item.intensity)
-      ) {
-        if (type !== null && !DIRECTIONAL_TYPES.has(type)) {
-          v.error(`${path}.intensity`, "conflict / abuse でのみ指定できます");
-        } else {
-          intensity = item.intensity as RelationIntensity;
-        }
-      } else {
-        v.error(
-          `${path}.intensity`,
-          "low / medium / high のいずれかを指定してください",
-        );
-      }
-    }
-
     if (item.note !== undefined && typeof item.note !== "string") {
       v.error(`${path}.note`, "文字列で指定してください");
     }
@@ -576,8 +528,6 @@ function parseRelations(v: Validator, value: unknown): Relation[] {
         type,
         from,
         to,
-        direction,
-        intensity,
         note: typeof item.note === "string" ? item.note : undefined,
       });
     }
@@ -626,12 +576,14 @@ function parseEcomaps(v: Validator, value: unknown): Ecomap[] {
       } else {
         v.error(
           `${path}.line`,
-          "strong / normal / weak / stress のいずれかを指定してください",
+          "strong / normal / weak / stress / conflict / abuse のいずれかを指定してください",
         );
       }
     }
 
-    let direction: EcomapDirection = "none";
+    let direction: EcomapDirection = ECOMAP_INTENSITY_LINES.has(line)
+      ? "from_to"
+      : "none";
     if (item.direction !== undefined) {
       if (
         typeof item.direction === "string" &&
@@ -646,6 +598,28 @@ function parseEcomaps(v: Validator, value: unknown): Ecomap[] {
       }
     }
 
+    let intensity: EcomapIntensity = "medium";
+    if (item.intensity !== undefined) {
+      if (
+        typeof item.intensity === "string" &&
+        (INTENSITIES as readonly string[]).includes(item.intensity)
+      ) {
+        if (!ECOMAP_INTENSITY_LINES.has(line)) {
+          v.error(
+            `${path}.intensity`,
+            "conflict / abuse でのみ指定できます",
+          );
+        } else {
+          intensity = item.intensity as EcomapIntensity;
+        }
+      } else {
+        v.error(
+          `${path}.intensity`,
+          "low / medium / high のいずれかを指定してください",
+        );
+      }
+    }
+
     if (item.note !== undefined && typeof item.note !== "string") {
       v.error(`${path}.note`, "文字列で指定してください");
     }
@@ -656,6 +630,7 @@ function parseEcomaps(v: Validator, value: unknown): Ecomap[] {
         to,
         line,
         direction,
+        intensity,
         note: typeof item.note === "string" ? item.note : undefined,
       });
     }
