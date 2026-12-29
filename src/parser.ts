@@ -1,210 +1,714 @@
-import type { CaregramAST, Household, Person, Relation, Sex } from "./types";
+import { parseDocument } from "yaml";
+import type {
+  CaregramAST,
+  DeathMark,
+  Ecomap,
+  EcomapDirection,
+  EcomapLine,
+  Household,
+  HouseholdKind,
+  HouseholdStyle,
+  ParseResult,
+  Person,
+  Relation,
+  RelationDirection,
+  RelationIntensity,
+  RelationType,
+  Sex,
+} from "./types";
 
-function parseInlineObject(raw: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  const inner = raw.trim().replace(/^\{/, "").replace(/\}$/, "").trim();
-  if (!inner) return result;
+export class CaregramParseError extends Error {
+  readonly errors: string[];
 
-  const parts: string[] = [];
-  let buf = "";
-  let bracketDepth = 0;
-  let inQuotes = false;
+  constructor(errors: string[]) {
+    super(errors.join("\n"));
+    this.name = "CaregramParseError";
+    this.errors = errors;
+  }
+}
 
-  for (let i = 0; i < inner.length; i += 1) {
-    const ch = inner[i];
-    if (ch === '"') inQuotes = !inQuotes;
-    if (!inQuotes) {
-      if (ch === "[") bracketDepth += 1;
-      if (ch === "]") bracketDepth -= 1;
-      if (ch === "," && bracketDepth === 0) {
-        parts.push(buf.trim());
-        buf = "";
-        continue;
+const TOP_LEVEL_KEYS = new Set([
+  "version",
+  "meta",
+  "persons",
+  "households",
+  "relations",
+  "ecomaps",
+]);
+
+const PERSON_KEYS = new Set([
+  "sex",
+  "label",
+  "age",
+  "self",
+  "deceased",
+  "died_age",
+  "role",
+  "dist",
+  "kinship",
+  "condition",
+  "residence",
+  "death_mark",
+]);
+
+const HOUSEHOLD_KEYS = new Set(["id", "label", "style", "kind", "members"]);
+
+const RELATION_KEYS = new Set([
+  "type",
+  "from",
+  "to",
+  "direction",
+  "intensity",
+  "note",
+]);
+
+const ECOMAP_KEYS = new Set(["from", "to", "line", "direction", "note"]);
+
+const RELATION_TYPES: readonly RelationType[] = [
+  "married",
+  "divorced",
+  "separated",
+  "parent",
+  "conflict",
+  "abuse",
+];
+
+const DIRECTIONAL_TYPES = new Set<RelationType>(["conflict", "abuse"]);
+
+const DIRECTIONS: readonly RelationDirection[] = [
+  "none",
+  "from_to",
+  "to_from",
+  "both",
+];
+
+const INTENSITIES: readonly RelationIntensity[] = ["low", "medium", "high"];
+
+const ECOMAP_LINES: readonly EcomapLine[] = [
+  "strong",
+  "normal",
+  "weak",
+  "stress",
+];
+
+const ECOMAP_DIRECTIONS: readonly EcomapDirection[] = [
+  "none",
+  "from_to",
+  "to_from",
+  "both",
+];
+
+const HOUSEHOLD_STYLES: readonly HouseholdStyle[] = ["dashed", "solid"];
+
+const HOUSEHOLD_KINDS: readonly HouseholdKind[] = ["co_residence", "household"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function quoteList(values: readonly string[]): string {
+  return values.join(" / ");
+}
+
+class Validator {
+  readonly errors: string[] = [];
+  readonly warnings: string[] = [];
+
+  error(path: string, message: string): void {
+    this.errors.push(`${path}: ${message}`);
+  }
+
+  warn(path: string, message: string): void {
+    this.warnings.push(`${path}: ${message}`);
+  }
+
+  unknownKeys(
+    path: string,
+    raw: Record<string, unknown>,
+    allowed: Set<string>,
+  ): void {
+    for (const key of Object.keys(raw)) {
+      if (!allowed.has(key)) {
+        this.error(`${path}.${key}`, "未定義の項目です");
       }
     }
-    buf += ch;
   }
-  if (buf.trim()) parts.push(buf.trim());
+}
 
-  for (const part of parts) {
-    const idx = part.indexOf(":");
-    if (idx === -1) continue;
-    const key = part.slice(0, idx).trim();
-    const val = part.slice(idx + 1).trim();
-    result[key] = val;
+interface RawSection {
+  meta: Record<string, string>;
+  persons: Record<string, Person>;
+  households: Household[];
+  relations: Relation[];
+  ecomaps: Ecomap[];
+}
+
+export function parseCaregram(input: string): ParseResult {
+  const document = parseDocument(input, {
+    version: "1.2",
+    strict: true,
+    uniqueKeys: true,
+  });
+
+  if (document.errors.length > 0) {
+    throw new CaregramParseError(
+      document.errors.map((error) => `YAML構文エラー: ${error.message.trim()}`),
+    );
+  }
+
+  let raw: unknown;
+  try {
+    raw = document.toJS();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CaregramParseError([`YAML構文エラー: ${message}`]);
+  }
+
+  if (!isRecord(raw)) {
+    throw new CaregramParseError([
+      "文書: トップレベルはオブジェクトで指定してください",
+    ]);
+  }
+
+  const v = new Validator();
+  v.unknownKeys("文書", raw, TOP_LEVEL_KEYS);
+
+  if ("version" in raw) {
+    if (raw.version !== 1) {
+      v.error("version", "1 のみ対応しています");
+    }
+  }
+
+  const sections: RawSection = {
+    meta: parseMeta(v, raw.meta),
+    persons: parsePersons(v, raw.persons),
+    households: parseHouseholds(v, raw.households),
+    relations: parseRelations(v, raw.relations),
+    ecomaps: parseEcomaps(v, raw.ecomaps),
+  };
+
+  validateReferences(v, sections);
+  validatePersonWarnings(v, raw.persons, sections.persons);
+
+  if (v.errors.length > 0) {
+    throw new CaregramParseError(v.errors);
+  }
+
+  const ast: CaregramAST = {
+    version: 1,
+    meta: sections.meta,
+    persons: sections.persons,
+    households: sections.households,
+    relations: sections.relations,
+    ecomaps: sections.ecomaps,
+  };
+
+  return { ast, warnings: v.warnings };
+}
+
+function parseMeta(v: Validator, value: unknown): Record<string, string> {
+  const meta: Record<string, string> = {};
+  if (value === undefined) return meta;
+  if (!isRecord(value)) {
+    v.error("meta", "オブジェクトで指定してください");
+    return meta;
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item !== "string") {
+      v.error(`meta.${key}`, "文字列で指定してください");
+      continue;
+    }
+    meta[key] = item;
+  }
+  return meta;
+}
+
+function parsePersons(
+  v: Validator,
+  value: unknown,
+): Record<string, Person> {
+  const persons: Record<string, Person> = {};
+  if (value === undefined) return persons;
+  if (!isRecord(value)) {
+    v.error("persons", "人物 ID をキーとするオブジェクトで指定してください");
+    return persons;
+  }
+
+  for (const [id, item] of Object.entries(value)) {
+    const path = `persons.${id}`;
+    if (!id.trim()) {
+      v.error(path, "人物 ID は空にできません");
+      continue;
+    }
+    if (!isRecord(item)) {
+      v.error(path, "属性オブジェクトで指定してください");
+      continue;
+    }
+    v.unknownKeys(path, item, PERSON_KEYS);
+
+    let sex: Sex = "U";
+    if (item.sex !== undefined) {
+      if (typeof item.sex === "string" && ["M", "F", "U"].includes(item.sex)) {
+        sex = item.sex as Sex;
+      } else {
+        v.error(`${path}.sex`, "M / F / U のいずれかを指定してください");
+      }
+    }
+
+    let age: number | undefined;
+    if (item.age !== undefined) {
+      if (isNonNegativeInteger(item.age)) {
+        age = item.age;
+      } else {
+        v.error(`${path}.age`, "0 以上の整数で指定してください");
+      }
+    }
+
+    let self = false;
+    if (item.self !== undefined) {
+      if (typeof item.self === "boolean") {
+        self = item.self;
+      } else {
+        v.error(`${path}.self`, "true / false で指定してください");
+      }
+    }
+
+    let deceased = false;
+    if (item.deceased !== undefined) {
+      if (typeof item.deceased === "boolean") {
+        deceased = item.deceased;
+      } else {
+        v.error(`${path}.deceased`, "true / false で指定してください");
+      }
+    }
+
+    let diedAge: number | undefined;
+    if (item.died_age !== undefined) {
+      if (isNonNegativeInteger(item.died_age)) {
+        diedAge = item.died_age;
+      } else {
+        v.error(`${path}.died_age`, "0 以上の整数で指定してください");
+      }
+    }
+
+    let roles: string[] = [];
+    if (item.role !== undefined) {
+      if (
+        Array.isArray(item.role) &&
+        item.role.every((role) => typeof role === "string")
+      ) {
+        roles = item.role as string[];
+      } else {
+        v.error(`${path}.role`, "文字列の配列で指定してください");
+      }
+    }
+
+    const stringFields = [
+      ["label", item.label],
+      ["dist", item.dist],
+      ["kinship", item.kinship],
+      ["condition", item.condition],
+      ["residence", item.residence],
+    ] as const;
+    for (const [key, rawValue] of stringFields) {
+      if (rawValue !== undefined && typeof rawValue !== "string") {
+        v.error(`${path}.${key}`, "文字列で指定してください");
+      }
+    }
+
+    let deathMark: DeathMark = "black";
+    if (item.death_mark !== undefined) {
+      if (item.death_mark === "black" || item.death_mark === "cross") {
+        deathMark = item.death_mark;
+      } else {
+        v.error(`${path}.death_mark`, "black / cross のいずれかを指定してください");
+      }
+    }
+
+    const label =
+      typeof item.label === "string"
+        ? item.label
+        : typeof item.kinship === "string"
+          ? item.kinship
+          : id;
+
+    persons[id] = {
+      id,
+      sex,
+      label,
+      age,
+      self,
+      deceased,
+      diedAge,
+      roles,
+      dist: typeof item.dist === "string" ? item.dist : undefined,
+      kinship:
+        typeof item.kinship === "string" ? item.kinship : undefined,
+      condition:
+        typeof item.condition === "string" ? item.condition : undefined,
+      residence:
+        typeof item.residence === "string" ? item.residence : undefined,
+      deathMark,
+    };
+  }
+  return persons;
+}
+
+function validatePersonWarnings(
+  v: Validator,
+  rawPersons: unknown,
+  persons: Record<string, Person>,
+): void {
+  if (!isRecord(rawPersons)) return;
+  for (const [id, person] of Object.entries(persons)) {
+    const raw = rawPersons[id];
+    if (
+      person.deceased &&
+      person.age !== undefined &&
+      person.diedAge === undefined
+    ) {
+      v.warn(
+        `persons.${id}`,
+        "deceased: true の人物に age が指定されています。享年は died_age で指定してください",
+      );
+    }
+    if (isRecord(raw) && raw.death_mark !== undefined && !person.deceased) {
+      v.warn(`persons.${id}.death_mark`, "deceased: true のときのみ有効です");
+    }
+  }
+}
+
+function parseHouseholds(v: Validator, value: unknown): Household[] {
+  const households: Household[] = [];
+  if (value === undefined) return households;
+  if (!Array.isArray(value)) {
+    v.error("households", "世帯オブジェクトの配列で指定してください");
+    return households;
+  }
+
+  const seenIds = new Set<string>();
+  value.forEach((item, index) => {
+    const basePath = `households[${index}]`;
+    if (!isRecord(item)) {
+      v.error(basePath, "オブジェクトで指定してください");
+      return;
+    }
+    v.unknownKeys(basePath, item, HOUSEHOLD_KEYS);
+
+    let id = "";
+    if (!isNonEmptyString(item.id)) {
+      v.error(`${basePath}.id`, "空でない文字列で指定してください");
+    } else {
+      id = item.id;
+      if (seenIds.has(id)) {
+        v.error(`${basePath}.id`, `世帯 ID "${id}" が重複しています`);
+      }
+      seenIds.add(id);
+    }
+
+    let members: string[] = [];
+    if (item.members !== undefined) {
+      if (
+        Array.isArray(item.members) &&
+        item.members.every((member) => typeof member === "string")
+      ) {
+        members = item.members as string[];
+      } else {
+        v.error(`${basePath}.members`, "人物 ID の配列で指定してください");
+      }
+    }
+
+    if (item.label !== undefined && typeof item.label !== "string") {
+      v.error(`${basePath}.label`, "文字列で指定してください");
+    }
+
+    let style: HouseholdStyle = "dashed";
+    if (item.style !== undefined) {
+      if (
+        typeof item.style === "string" &&
+        (HOUSEHOLD_STYLES as readonly string[]).includes(item.style)
+      ) {
+        style = item.style as HouseholdStyle;
+      } else {
+        v.error(`${basePath}.style`, "solid / dashed のいずれかを指定してください");
+      }
+    }
+
+    let kind: HouseholdKind = "co_residence";
+    if (item.kind !== undefined) {
+      if (
+        typeof item.kind === "string" &&
+        (HOUSEHOLD_KINDS as readonly string[]).includes(item.kind)
+      ) {
+        kind = item.kind as HouseholdKind;
+      } else {
+        v.error(
+          `${basePath}.kind`,
+          "co_residence / household のいずれかを指定してください",
+        );
+      }
+    }
+
+    households.push({
+      id,
+      label: typeof item.label === "string" ? item.label : undefined,
+      style,
+      kind,
+      members,
+    });
+  });
+
+  return households;
+}
+
+function parseIdArray(v: Validator, path: string, value: unknown): string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    v.error(path, "1 つ以上の人物 ID の配列で指定してください");
+    return [];
+  }
+  const result: string[] = [];
+  for (const entry of value) {
+    if (!isNonEmptyString(entry)) {
+      v.error(path, "人物 ID は空でない文字列で指定してください");
+      continue;
+    }
+    result.push(entry);
   }
   return result;
 }
 
-function unquote(val: string): string {
-  return val.replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim();
-}
-
-function parseArray(val?: string): string[] {
-  if (!val) return [];
-  return val
-    .trim()
-    .replace(/^\[/, "")
-    .replace(/\]$/, "")
-    .split(",")
-    .map((s) => unquote(s.trim()))
-    .filter(Boolean);
-}
-
-function hasBalancedObject(raw: string): boolean {
-  let depth = 0;
-  let inQuotes = false;
-
-  for (let i = 0; i < raw.length; i += 1) {
-    const ch = raw[i];
-    if (ch === '"') inQuotes = !inQuotes;
-    if (inQuotes) continue;
-    if (ch === "{") depth += 1;
-    if (ch === "}") depth -= 1;
+function parseRelations(v: Validator, value: unknown): Relation[] {
+  const relations: Relation[] = [];
+  if (value === undefined) return relations;
+  if (!Array.isArray(value)) {
+    v.error("relations", "関係オブジェクトの配列で指定してください");
+    return relations;
   }
 
-  return depth === 0;
-}
+  value.forEach((item, index) => {
+    const path = `relations[${index}]`;
+    if (!isRecord(item)) {
+      v.error(path, "オブジェクトで指定してください");
+      return;
+    }
+    v.unknownKeys(path, item, RELATION_KEYS);
 
-export function parseCaregram(input: string): CaregramAST {
-  const ast: CaregramAST = {
-    meta: {},
-    persons: {},
-    households: [],
-    relations: [],
-  };
-
-  let section: "meta" | "persons" | "households" | "relations" | "" = "";
-  let currentHousehold: Household | null = null;
-  let pendingPersonId: string | null = null;
-  let pendingPersonObject = "";
-
-  const lines = input.split(/\r?\n/);
-  for (const rawLine of lines) {
-    const line = rawLine.replace(/#.*$/, "").trimEnd();
-    if (!line.trim()) continue;
-
-    const trimmed = line.trim();
-    if (pendingPersonId) {
-      pendingPersonObject += ` ${trimmed}`;
-      if (!hasBalancedObject(pendingPersonObject)) continue;
-
-      const id = pendingPersonId;
-      const obj = parseInlineObject(pendingPersonObject);
-      const sexRaw = (obj.sex ?? "U").toUpperCase();
-      const sex: Sex = sexRaw === "M" || sexRaw === "F" ? sexRaw : "U";
-
-      ast.persons[id] = {
-        id,
-        sex,
-        label: obj.label ? unquote(obj.label) : id,
-        age: obj.age ? Number(obj.age) : undefined,
-        self: obj.self === "true",
-        deceased: obj.deceased === "true",
-        diedAge: obj.died_age ? Number(obj.died_age) : undefined,
-        roles: parseArray(obj.role),
-        dist: obj.dist ? unquote(obj.dist) : undefined,
-      };
-      pendingPersonId = null;
-      pendingPersonObject = "";
-      continue;
+    let type: RelationType | null = null;
+    if (
+      typeof item.type === "string" &&
+      (RELATION_TYPES as readonly string[]).includes(item.type)
+    ) {
+      type = item.type as RelationType;
+    } else {
+      v.error(
+        `${path}.type`,
+        `未対応または未指定の関係型です（対応: ${quoteList(RELATION_TYPES)}）`,
+      );
     }
 
-    if (/^(meta|persons|households|relations):$/.test(trimmed)) {
-      section = trimmed.slice(0, -1) as "meta" | "persons" | "households" | "relations";
-      currentHousehold = null;
-      continue;
+    const from = parseIdArray(v, `${path}.from`, item.from);
+    const to = parseIdArray(v, `${path}.to`, item.to);
+
+    if (type !== null) {
+      const single = type !== "parent";
+      if (single && item.from !== undefined && from.length > 1) {
+        v.error(`${path}.from`, `${type} は人物 ID を 1 つ指定してください`);
+      }
+      if (single && item.to !== undefined && to.length > 1) {
+        v.error(`${path}.to`, `${type} は人物 ID を 1 つ指定してください`);
+      }
     }
 
-    if (section === "meta") {
-      const idx = trimmed.indexOf(":");
-      if (idx > -1) {
-        ast.meta[trimmed.slice(0, idx).trim()] = unquote(trimmed.slice(idx + 1).trim());
+    let direction: RelationDirection =
+      type === "conflict" || type === "abuse" ? "from_to" : "none";
+    if (item.direction !== undefined) {
+      if (
+        typeof item.direction === "string" &&
+        (DIRECTIONS as readonly string[]).includes(item.direction) &&
+        type !== null
+      ) {
+        if (!DIRECTIONAL_TYPES.has(type)) {
+          v.error(`${path}.direction`, `${type} には指定できません`);
+        } else {
+          direction = item.direction as RelationDirection;
+        }
+      } else {
+        v.error(
+          `${path}.direction`,
+          "none / from_to / to_from / both のいずれかを指定してください",
+        );
       }
-    } else if (section === "persons") {
-      const idx = trimmed.indexOf(":");
-      if (idx === -1) continue;
-      const id = trimmed.slice(0, idx).trim();
-      const rawObject = trimmed.slice(idx + 1).trim();
-      if (rawObject.startsWith("{") && !hasBalancedObject(rawObject)) {
-        pendingPersonId = id;
-        pendingPersonObject = rawObject;
-        continue;
-      }
-
-      const obj = parseInlineObject(rawObject);
-      const sexRaw = (obj.sex ?? "U").toUpperCase();
-      const sex: Sex = sexRaw === "M" || sexRaw === "F" ? sexRaw : "U";
-
-      const person: Person = {
-        id,
-        sex,
-        label: obj.label ? unquote(obj.label) : id,
-        age: obj.age ? Number(obj.age) : undefined,
-        self: obj.self === "true",
-        deceased: obj.deceased === "true",
-        diedAge: obj.died_age ? Number(obj.died_age) : undefined,
-        roles: parseArray(obj.role),
-        dist: obj.dist ? unquote(obj.dist) : undefined,
-      };
-      ast.persons[id] = person;
-    } else if (section === "households") {
-      const indent = rawLine.length - rawLine.trimStart().length;
-      if (indent <= 2 && trimmed.endsWith(":")) {
-        currentHousehold = {
-          id: trimmed.slice(0, -1).trim(),
-          members: [],
-          style: "dashed",
-        };
-        ast.households.push(currentHousehold);
-      } else if (currentHousehold) {
-        const idx = trimmed.indexOf(":");
-        if (idx === -1) continue;
-        const key = trimmed.slice(0, idx).trim();
-        const val = trimmed.slice(idx + 1).trim();
-        if (key === "members") currentHousehold.members = parseArray(val);
-        if (key === "label") currentHousehold.label = unquote(val);
-        if (key === "style") currentHousehold.style = val === "solid" ? "solid" : "dashed";
-      }
-    } else if (section === "relations") {
-      const rel = parseRelationLine(trimmed);
-      if (rel) ast.relations.push(rel);
     }
-  }
 
-  return ast;
+    let intensity: RelationIntensity = "medium";
+    if (item.intensity !== undefined) {
+      if (
+        typeof item.intensity === "string" &&
+        (INTENSITIES as readonly string[]).includes(item.intensity)
+      ) {
+        if (type !== null && !DIRECTIONAL_TYPES.has(type)) {
+          v.error(`${path}.intensity`, "conflict / abuse でのみ指定できます");
+        } else {
+          intensity = item.intensity as RelationIntensity;
+        }
+      } else {
+        v.error(
+          `${path}.intensity`,
+          "low / medium / high のいずれかを指定してください",
+        );
+      }
+    }
+
+    if (item.note !== undefined && typeof item.note !== "string") {
+      v.error(`${path}.note`, "文字列で指定してください");
+    }
+
+    if (type !== null && from.length > 0 && to.length > 0) {
+      relations.push({
+        type,
+        from,
+        to,
+        direction,
+        intensity,
+        note: typeof item.note === "string" ? item.note : undefined,
+      });
+    }
+  });
+
+  return relations;
 }
 
-function parseRelationLine(line: string): Relation | null {
-  // 婚姻・別居・離婚: p2 --(married:1962, deceased)--> p1
-  const coupleMatch = line.match(/^([\w]+)\s*--\(([^)]*)\)-->\s*([\w]+)$/);
-  if (coupleMatch) {
-    const [, from, info, to] = coupleMatch;
-    const type = info.includes("divorced")
-      ? "divorced"
-      : info.includes("separated")
-      ? "separated"
-      : "married";
-    return { type, from: [from], to: [to], note: info.trim() };
+function parseEcomaps(v: Validator, value: unknown): Ecomap[] {
+  const ecomaps: Ecomap[] = [];
+  if (value === undefined) return ecomaps;
+  if (!Array.isArray(value)) {
+    v.error("ecomaps", "エコマップ関係オブジェクトの配列で指定してください");
+    return ecomaps;
   }
 
-  // 葛藤・注意線: c2 -.(conflict:low).-> c1
-  const conflictMatch = line.match(/^([\w]+)\s*-\.\(([^)]*)\)\.->\s*([\w]+)$/);
-  if (conflictMatch) {
-    const [, from, info, to] = conflictMatch;
-    return { type: "conflict", from: [from], to: [to], note: info.trim() };
-  }
+  value.forEach((item, index) => {
+    const path = `ecomaps[${index}]`;
+    if (!isRecord(item)) {
+      v.error(path, "オブジェクトで指定してください");
+      return;
+    }
+    v.unknownKeys(path, item, ECOMAP_KEYS);
 
-  // 親子: p1, p2 -> [c1, c2]
-  const parentMatch = line.match(/^([^->]+)->\s*(.+)$/);
-  if (parentMatch) {
-    const from = parentMatch[1]
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const to = parseArray(parentMatch[2].trim());
-    return { type: "parent", from, to: to.length > 0 ? to : [parentMatch[2].trim()] };
-  }
+    let from = "";
+    if (!isNonEmptyString(item.from)) {
+      v.error(`${path}.from`, "人物 ID を 1 つ指定してください");
+    } else {
+      from = item.from;
+    }
 
-  return null;
+    let to = "";
+    if (!isNonEmptyString(item.to)) {
+      v.error(`${path}.to`, "人物 ID を 1 つ指定してください");
+    } else {
+      to = item.to;
+    }
+
+    let line: EcomapLine = "normal";
+    if (item.line !== undefined) {
+      if (
+        typeof item.line === "string" &&
+        (ECOMAP_LINES as readonly string[]).includes(item.line)
+      ) {
+        line = item.line as EcomapLine;
+      } else {
+        v.error(
+          `${path}.line`,
+          "strong / normal / weak / stress のいずれかを指定してください",
+        );
+      }
+    }
+
+    let direction: EcomapDirection = "none";
+    if (item.direction !== undefined) {
+      if (
+        typeof item.direction === "string" &&
+        (ECOMAP_DIRECTIONS as readonly string[]).includes(item.direction)
+      ) {
+        direction = item.direction as EcomapDirection;
+      } else {
+        v.error(
+          `${path}.direction`,
+          "none / from_to / to_from / both のいずれかを指定してください",
+        );
+      }
+    }
+
+    if (item.note !== undefined && typeof item.note !== "string") {
+      v.error(`${path}.note`, "文字列で指定してください");
+    }
+
+    if (from && to) {
+      ecomaps.push({
+        from,
+        to,
+        line,
+        direction,
+        note: typeof item.note === "string" ? item.note : undefined,
+      });
+    }
+  });
+
+  return ecomaps;
+}
+
+function validateReferences(v: Validator, sections: RawSection): void {
+  const personIds = new Set(Object.keys(sections.persons));
+
+  sections.households.forEach((household, index) => {
+    household.members.forEach((member) => {
+      if (!personIds.has(member)) {
+        v.warn(
+          `households[${index}].members`,
+          `未定義の人物 ID "${member}" を参照しています`,
+        );
+      }
+    });
+  });
+
+  sections.relations.forEach((relation, index) => {
+    for (const id of relation.from) {
+      if (!personIds.has(id)) {
+        v.warn(
+          `relations[${index}].from`,
+          `未定義の人物 ID "${id}" を参照しています`,
+        );
+      }
+    }
+    for (const id of relation.to) {
+      if (!personIds.has(id)) {
+        v.warn(
+          `relations[${index}].to`,
+          `未定義の人物 ID "${id}" を参照しています`,
+        );
+      }
+    }
+  });
+
+  sections.ecomaps.forEach((ecomap, index) => {
+    if (!personIds.has(ecomap.from)) {
+      v.warn(
+        `ecomaps[${index}].from`,
+        `未定義の人物 ID "${ecomap.from}" を参照しています`,
+      );
+    }
+    if (!personIds.has(ecomap.to)) {
+      v.warn(
+        `ecomaps[${index}].to`,
+        `未定義の人物 ID "${ecomap.to}" を参照しています`,
+      );
+    }
+  });
 }

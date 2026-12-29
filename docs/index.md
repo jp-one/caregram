@@ -1,10 +1,10 @@
 # Caregram ドキュメント
 
-Caregram は、ケアマネジメント向けのジェノグラムを DSL から作成し、SVG として表示・出力する静的 Web アプリケーションです。
+Caregram は、ケアマネジメント向けのジェノグラムとエコマップを DSL から作成し、SVG として表示・出力する静的 Web アプリケーションです。
 
 ## 仕様
 
-- [Caregram DSL](dsl.md): データ形式と人物・世帯・関係の記法
+- [Caregram DSL](dsl.md): YAML / JSON のデータ形式と人物・世帯・ジェノグラム関係・エコマップ関係の記法
 - [Caregram ツール](tools.md): エディター、描画、共有、SVG・PNG・EMF 出力
 - [開発の経緯と設計の背景](design-background.md): 要件定義書をもとにした開発経緯と、参照する三つの知識体系
 

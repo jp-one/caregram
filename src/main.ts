@@ -1,6 +1,6 @@
 import "./style.css";
 import { decodeCaregram, encodeCaregram } from "./encode";
-import { parseCaregram } from "./parser";
+import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
 
@@ -17,20 +17,37 @@ const params = new URLSearchParams(window.location.search);
 
 let currentSvg = "";
 
-function setStatus(message: string, isError = false): void {
+function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.textContent = message;
-  statusBar.classList.toggle("error", isError);
+  statusBar.title = message;
+  statusBar.classList.toggle("error", kind === "error");
+  statusBar.classList.toggle("warn", kind === "warn");
 }
 
 function render(): void {
   try {
-    const ast = parseCaregram(input.value);
+    const { ast, warnings } = parseCaregram(input.value);
     currentSvg = renderCaregramSVG(ast);
     svgContainer.innerHTML = currentSvg;
     const count = Object.keys(ast.persons).length;
-    setStatus(`描画完了: ${count}名 / 世帯 ${ast.households.length}`);
+    let message = `描画完了: ${count}名 / 世帯 ${ast.households.length} / 関係 ${ast.relations.length} / エコマップ ${ast.ecomaps.length}`;
+    if (warnings.length > 0) {
+      message += ` / 警告 ${warnings.length}件: ${warnings[0]}${warnings.length > 1 ? " ほか" : ""}`;
+    }
+    setStatus(message, warnings.length > 0 ? "warn" : undefined);
+    if (warnings.length > 0) {
+      statusBar.title = warnings.join("\n");
+    }
   } catch (err) {
-    setStatus(`描画エラー: ${err instanceof Error ? err.message : String(err)}`, true);
+    if (err instanceof CaregramParseError) {
+      setStatus(`描画エラー: ${err.errors.join(" / ")}`, "error");
+      statusBar.title = err.errors.join("\n");
+      return;
+    }
+    setStatus(
+      `描画エラー: ${err instanceof Error ? err.message : String(err)}`,
+      "error",
+    );
   }
 }
 
@@ -96,7 +113,7 @@ async function loadInitialContent(): Promise<void> {
       setStatus("URLハッシュから復元しました");
       return;
     } catch (err) {
-      setStatus(`URL復元エラー: ${err instanceof Error ? err.message : String(err)}`, true);
+      setStatus(`URL復元エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     }
   }
   input.value = SAMPLE_DSL;
@@ -147,7 +164,7 @@ btnExportPng.addEventListener("click", () => {
       a.click();
     })
     .catch((err: unknown) => {
-      setStatus(`PNG 生成エラー: ${err instanceof Error ? err.message : String(err)}`, true);
+      setStatus(`PNG 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     });
 });
 
@@ -155,7 +172,7 @@ btnExportEmf.addEventListener("click", () => {
   if (!currentSvg) return;
   const svg = svgContainer.querySelector("svg");
   if (!svg) {
-    setStatus("EMF 生成エラー: 描画結果がありません", true);
+    setStatus("EMF 生成エラー: 描画結果がありません", "error");
     return;
   }
   void svgToEmf(svg)
@@ -164,7 +181,7 @@ btnExportEmf.addEventListener("click", () => {
       setStatus("EMFのダウンロードを開始しました");
     })
     .catch((err: unknown) => {
-      setStatus(`EMF 生成エラー: ${err instanceof Error ? err.message : String(err)}`, true);
+      setStatus(`EMF 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     });
 });
 

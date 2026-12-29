@@ -26,13 +26,14 @@ const NODE_SPACING_X = 170;
 const ROW_HEIGHT = 155;
 const MARGIN_X = 95;
 const MARGIN_Y = 90;
+const LEGEND_HEIGHT = 92;
 
 export function computeLayout(ast: CaregramAST): LayoutResult {
   const ids = Object.keys(ast.persons);
   const gen: Record<string, number> = {};
   for (const id of ids) gen[id] = 0;
 
-  // 親子関係から世代を伝播
+  // 親子関係から世代を伝播（relations のみを使用）
   for (let iter = 0; iter < ids.length + 2; iter += 1) {
     for (const rel of ast.relations) {
       if (rel.type === "parent") {
@@ -42,7 +43,11 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
             gen[child] = Math.max(gen[child], parentGen + 1);
           }
         }
-      } else if (rel.type === "married" || rel.type === "divorced" || rel.type === "separated") {
+      } else if (
+        rel.type === "married" ||
+        rel.type === "divorced" ||
+        rel.type === "separated"
+      ) {
         const a = rel.from[0];
         const b = rel.to[0];
         if (a in gen && b in gen) {
@@ -63,8 +68,15 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
 
   const sortedGens = [...byGen.keys()].sort((a, b) => a - b);
   const maxCols = Math.max(1, ...[...byGen.values()].map((list) => list.length));
-  const width = Math.max(640, MARGIN_X * 2 + (maxCols - 1) * NODE_SPACING_X + 120);
-  const height = Math.max(400, MARGIN_Y * 2 + Math.max(0, sortedGens.length - 1) * ROW_HEIGHT + 90);
+  const width = Math.max(
+    640,
+    MARGIN_X * 2 + (maxCols - 1) * NODE_SPACING_X + 120,
+  );
+  const baseHeight = Math.max(
+    400,
+    MARGIN_Y * 2 + Math.max(0, sortedGens.length - 1) * ROW_HEIGHT + 90,
+  );
+  const height = baseHeight + (ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0);
 
   const nodes: Record<string, NodePos> = {};
   for (const g of sortedGens) {

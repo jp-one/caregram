@@ -1,30 +1,39 @@
-export const SAMPLE_DSL = `meta:
+export const SAMPLE_DSL = `version: 1
+meta:
   as_of: 2026-12-28
   case_id: CASE-042
-  anonymized: true
+  anonymized: "true"
 
 persons:
-  p1: { sex: F, age: 84, self: true, label: "本人(A)" }
-  p2: { sex: M, age: 86, deceased: true, died_age: 81, label: "夫" }
+  p1: { sex: F, age: 84, self: true, label: "本人(A)", condition: "要支援2" }
+  p2: { sex: M, age: 86, deceased: true, died_age: 81, death_mark: black, label: "夫" }
   c1: { sex: M, age: 58, role: [KP, care_sub], dist: "市内30分", label: "長男" }
-  c2: { sex: F, age: 55, role: [care_main], label: "長女" }
+  c2: { sex: F, age: 55, role: [care_main], kinship: "本人の子", label: "長女" }
   s1: { sex: F, age: 56, label: "長男妻" }
   g1: { sex: M, age: 26, dist: "県外", label: "孫" }
 
 households:
-  h_main:
+  - id: h_main
+    kind: co_residence
     members: [p1, c2]
     style: dashed
     label: "同居世帯"
-  h_son:
+  - id: h_son
+    kind: household
     members: [c1, s1]
     style: dashed
     label: "長男世帯"
 
 relations:
-  p2 --(married:1962, deceased)--> p1
-  p1, p2 -> [c1, c2]
-  c1 --(married)--> s1
-  c1 -> [g1]
-  c2 -.(conflict:low).-> c1
+  - { type: married, from: [p2], to: [p1], note: "1962" }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+  - { type: married, from: [c1], to: [s1] }
+  - { type: parent, from: [c1], to: [g1] }
+  - { type: conflict, from: [c2], to: [c1], intensity: low }
+
+ecomaps:
+  - { from: c2, to: p1, line: strong, direction: to_from, note: "毎日・主介護" }
+  - { from: c1, to: p1, line: normal, direction: to_from, note: "月2回" }
+  - { from: g1, to: p1, line: weak, note: "年1回" }
+  - { from: c2, to: c1, line: stress, direction: from_to, note: "葛藤" }
 `;
