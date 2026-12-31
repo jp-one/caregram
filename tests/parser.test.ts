@@ -147,10 +147,11 @@ test("サンプル DSL を新仕様として解析できる", () => {
   assert.deepEqual(warnings, []);
   assert.equal(ast.version, 1);
   assert.equal(ast.meta.case_id, "CASE-042");
-  assert.equal(Object.keys(ast.persons).length, 6);
+  assert.equal(Object.keys(ast.persons).length, 7);
   assert.equal(ast.households.length, 2);
   assert.equal(ast.relations.length, 4);
-  assert.equal(ast.ecomaps.length, 4);
+  assert.equal(ast.ecomaps.length, 5);
+  assert.equal(ast.layout.length, 2);
 
   const p1 = ast.persons.p1;
   assert.equal(p1.sex, "F");
@@ -179,6 +180,25 @@ test("サンプル DSL を新仕様として解析できる", () => {
   const weak = ast.ecomaps.find((ec) => ec.line === "weak");
   assert.equal(weak?.direction, "none");
   assert.equal(weak?.intensity, "medium");
+
+  const g1Parents = ast.relations.find(
+    (rel) => rel.type === "parent" && rel.to.includes("g1"),
+  );
+  assert.deepEqual(g1Parents?.from, ["c1", "s1"]);
+
+  const neighbor = ast.persons.n1;
+  assert.equal(neighbor.label, "近所の人");
+  assert.equal(neighbor.dist, "隣");
+  const neighborRelation = ast.ecomaps.find((ec) => ec.from === "n1");
+  assert.equal(neighborRelation?.to, "p1");
+  assert.equal(neighborRelation?.line, "normal");
+  assert.equal(neighborRelation?.direction, "from_to");
+  assert.equal(neighborRelation?.note, "見守り・挨拶");
+
+  assert.deepEqual(ast.layout, [
+    { person: "p2", relativeTo: "p1", dx: 1, dy: 0 },
+    { person: "n1", relativeTo: "p1", dx: -1, dy: 0 },
+  ]);
 });
 
 test("JSON 副形式も同じモデルとして解析できる", () => {
@@ -638,7 +658,7 @@ test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {
 });
 
 const GRID_STEP_X = 170;
-const GRID_STEP_Y = 155;
+const GRID_STEP_Y = 170;
 
 function gridPosition(layout: LayoutResult, id: string): { col: number; row: number } {
   const xs = Object.values(layout.nodes).map((n) => n.x);

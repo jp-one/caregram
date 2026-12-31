@@ -22,11 +22,13 @@ export interface LayoutResult {
   households: HouseholdBox[];
 }
 
-const NODE_SPACING_X = 170;
-const ROW_HEIGHT = 155;
-const MARGIN_X = 95;
-const MARGIN_Y = 90;
+// 1 マスは正方形。余白も縦横で同じ値を使う。
+const CELL_SIZE = 170;
+const MARGIN = 95;
+const EXTRA_PADDING = 120;
 const LEGEND_HEIGHT = 118;
+// 列座標は 0.5 マス単位で扱うため、内部では 2 倍した整数（col2）を使う。
+const COL2_PER_CELL = 2;
 
 export interface GridOffset {
   x: number;
@@ -149,27 +151,33 @@ function computeGenerations(ast: CaregramAST, ids: string[]): Record<string, num
 }
 
 interface GridPos {
-  col: number;
+  col2: number;
   row: number;
 }
 
-function cellKey(col: number, row: number): string {
-  return `${col},${row}`;
+interface HalfUnitShift {
+  x2: number;
+  y: number;
 }
 
-function shiftCandidates(radius: number): GridOffset[] {
-  const list: GridOffset[] = [];
-  for (let dy = -radius; dy <= radius; dy += 1) {
-    for (let dx = -radius; dx <= radius; dx += 1) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === radius) {
-        list.push({ x: dx, y: dy });
+function shiftCandidates(radius: number): HalfUnitShift[] {
+  const list: HalfUnitShift[] = [];
+  const maxY = Math.floor(radius / COL2_PER_CELL);
+  for (let y = -maxY; y <= maxY; y += 1) {
+    const vertical = Math.abs(y) * COL2_PER_CELL;
+    if (vertical === radius) {
+      for (let x2 = -radius; x2 <= radius; x2 += 1) {
+        list.push({ x2, y });
       }
+    } else {
+      list.push({ x2: radius, y });
+      if (radius > 0) list.push({ x2: -radius, y });
     }
   }
   // 同じ距離なら横方向・右側を優先する
   list.sort(
     (a, b) =>
-      Math.abs(a.y) - Math.abs(b.y) || b.x - a.x || a.y - b.y,
+      Math.abs(a.y) - Math.abs(b.y) || b.x2 - a.x2 || a.y - b.y,
   );
   return list;
 }
@@ -180,7 +188,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   if (ids.length === 0) {
     return {
       width: 640,
-      height: Math.max(400, MARGIN_Y * 2 + 90) + legendHeight,
+      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING) + legendHeight,
       nodes: {},
       households: [],
     };
@@ -280,43 +288,48 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
     }
   });
 
-  // 自動配置（グリッド座標）: 行＝世代、列＝横並び
-  const occupiedByRow = new Map<number, Set<number>>();
-  const autoCol: Record<string, number> = {};
+  // 自動配置（グリッド座標）: 行＝世代、列＝横並び。
+  // 列はハーフユニット（col2）で保持し、同一行では最低 1 マス（col2 で 2）離す。
+  const occupiedByRow = new Map<number, number[]>();
+  const autoCol2: Record<string, number> = {};
+
+  const fitsSpan = (row: number, start2: number, size: number): boolean => {
+    const occupied = occupiedByRow.get(row) ?? [];
+    const lo = start2 - 1;
+    const hi = start2 + COL2_PER_CELL * (size - 1) + 1;
+    return !occupied.some((value) => value >= lo && value <= hi);
+  };
 
   const findFreeSpan = (
     row: number,
     size: number,
-    desired?: number,
+    desiredStart2?: number,
   ): number => {
-    const occupied = occupiedByRow.get(row) ?? new Set<number>();
-    const fits = (start: number): boolean => {
-      for (let k = 0; k < size; k += 1) {
-        if (occupied.has(start + k)) return false;
-      }
-      return true;
-    };
-    if (desired === undefined) {
-      let start = 0;
-      while (!fits(start)) start += 1;
-      return start;
+    if (desiredStart2 === undefined) {
+      let start2 = 0;
+      while (!fitsSpan(row, start2, size)) start2 += COL2_PER_CELL;
+      return start2;
     }
-    for (let delta = 0; delta <= ids.length; delta += 1) {
+    for (let delta = 0; delta <= COL2_PER_CELL * ids.length + 2; delta += 1) {
       const candidates =
-        delta === 0 ? [desired] : [desired + delta, desired - delta];
-      for (const start of candidates) {
-        if (fits(start)) return start;
+        delta === 0
+          ? [desiredStart2]
+          : [desiredStart2 + delta, desiredStart2 - delta];
+      for (const start2 of candidates) {
+        if (fitsSpan(row, start2, size)) return start2;
       }
     }
-    return desired;
+    return desiredStart2;
   };
 
-  const occupy = (row: number, members: string[], start: number): void => {
-    const occupied = occupiedByRow.get(row) ?? new Set<number>();
+  const occupy = (row: number, members: string[], start2: number): void => {
+    const occupied = occupiedByRow.get(row) ?? [];
     members.forEach((id, index) => {
-      autoCol[id] = start + index;
-      occupied.add(start + index);
+      const col2 = start2 + index * COL2_PER_CELL;
+      autoCol2[id] = col2;
+      occupied.push(col2);
     });
+    occupied.sort((a, b) => a - b);
     occupiedByRow.set(row, occupied);
   };
 
@@ -370,42 +383,42 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
           for (const parentId of link.parentIds) parentIds.add(parentId);
         }
       }
-      const parentCols = [...parentIds]
-        .filter((id) => rowOf[id] < row && autoCol[id] !== undefined)
-        .map((id) => autoCol[id]);
-      if (parentCols.length === 0) return [];
-      const center =
-        parentCols.reduce((sum, col) => sum + col, 0) / parentCols.length;
+      const parentCols2 = [...parentIds]
+        .filter((id) => rowOf[id] < row && autoCol2[id] !== undefined)
+        .map((id) => autoCol2[id]);
+      if (parentCols2.length === 0) return [];
+      const center2 =
+        parentCols2.reduce((sum, col2) => sum + col2, 0) /
+        parentCols2.length;
       const size = block.reduce((sum, index) => sum + clusters[index].length, 0);
       return [
         {
           members: block.flatMap((index) => clusters[index]),
-          center,
+          center2,
           size,
         },
       ];
     });
-    orderedBlocks.sort((a, b) => a.center - b.center);
+    orderedBlocks.sort((a, b) => a.center2 - b.center2);
     for (const block of orderedBlocks) {
-      const start = findFreeSpan(
-        row,
-        block.size,
-        Math.round(block.center - (block.size - 1) / 2),
-      );
-      occupy(row, block.members, start);
+      // 子ブロックの中央 = 開始列2 + (size - 1)。親の中央列に合わせると、
+      // 子が奇数人のときだけ 0.5 マス単位のずれが生まれる。
+      const desiredStart2 = Math.round(block.center2 - (block.size - 1));
+      const start2 = findFreeSpan(row, block.size, desiredStart2);
+      occupy(row, block.members, start2);
     }
 
     for (const index of rowClusters) {
       const members = clusters[index];
-      if (linked.includes(index) && members.every((id) => autoCol[id] !== undefined)) {
+      if (linked.includes(index) && members.every((id) => autoCol2[id] !== undefined)) {
         continue;
       }
       occupy(row, members, findFreeSpan(row, members.length));
     }
   }
 
-  const minCol = Math.min(...ids.map((id) => autoCol[id]));
-  for (const id of ids) autoCol[id] -= minCol;
+  const minCol2 = Math.min(...ids.map((id) => autoCol2[id]));
+  for (const id of ids) autoCol2[id] -= minCol2;
 
   // 相対指定を適用する。同じマスへ重なる指定は同じ剛性グループに含めず、
   // 1 人を代表として残りを重なり回避の段階で個別に退避させる。
@@ -463,7 +476,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
     for (const keys of classGroups.values()) {
       const baseOffset = parseOffsetKey(keys[0]);
       const rel = new Map<string, GridOffset>();
-      let sumCol = 0;
+      let sumCol2 = 0;
       let sumRow = 0;
       const classTarget = new Map<string, GridPos>();
       for (const key of keys) {
@@ -471,12 +484,12 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
         const offset = offsets.get(id)!;
         const r = { x: offset.x - baseOffset.x, y: offset.y - baseOffset.y };
         rel.set(id, r);
-        sumCol += autoCol[id] - r.x;
+        sumCol2 += autoCol2[id] - r.x * COL2_PER_CELL;
         sumRow += rowOf[id] - r.y;
         grouped.add(id);
       }
       const target = {
-        col: Math.round(sumCol / keys.length),
+        col2: Math.round(sumCol2 / keys.length),
         row: Math.round(sumRow / keys.length),
       };
       for (const key of keys) {
@@ -484,14 +497,17 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
           x: parseOffsetKey(key).x - baseOffset.x,
           y: parseOffsetKey(key).y - baseOffset.y,
         };
-        classTarget.set(key, { col: target.col + r.x, row: target.row + r.y });
+        classTarget.set(key, {
+          col2: target.col2 + r.x * COL2_PER_CELL,
+          row: target.row + r.y,
+        });
       }
       groups.push({
         members: keys.map((key) => representative.get(key)!).sort(byDefinitionOrder),
         offsets: rel,
         target,
         constrained: true,
-        sortKey: `${target.row},${target.col},${representative.get(keys[0])!}`,
+        sortKey: `${target.row},${target.col2},${representative.get(keys[0])!}`,
       });
       // 同一マスを指定された残りの人物は、そのマスを目標に個別のグループへ分ける
       for (const key of keys) {
@@ -502,7 +518,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
             offsets: new Map([[id, { x: 0, y: 0 }]]),
             target: extraTarget,
             constrained: true,
-            sortKey: `${extraTarget.row},${extraTarget.col},${id}`,
+            sortKey: `${extraTarget.row},${extraTarget.col2},${id}`,
           });
           grouped.add(id);
         }
@@ -511,13 +527,13 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   }
   for (const id of ids) {
     if (grouped.has(id)) continue;
-    const target = { col: autoCol[id], row: rowOf[id] };
+    const target = { col2: autoCol2[id], row: rowOf[id] };
     groups.push({
       members: [id],
       offsets: new Map([[id, { x: 0, y: 0 }]]),
       target,
       constrained: false,
-      sortKey: `${target.row},${target.col},${id}`,
+      sortKey: `${target.row},${target.col2},${id}`,
     });
   }
   groups.sort((a, b) => {
@@ -525,49 +541,71 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
     return a.sortKey.localeCompare(b.sortKey, "en", { numeric: true });
   });
 
-  // 重なり回避: 制約グループの相対関係を保ったまま、最も近い空きマスへ平行移動する
+  // 重なり回避: 制約グループの相対関係を保ったまま、最も近い空きマスへ平行移動する。
+  // 同一行では最低 1 マス（col2 で 2）の間隔を空ける。
   const gridPos: Record<string, GridPos> = {};
-  const occupied = new Set<string>();
+  const finalOccupiedByRow = new Map<number, number[]>();
+
+  const fitsFinal = (
+    cells: Array<{ id: string; col2: number; row: number }>,
+  ): boolean => {
+    const byRow = new Map<number, number[]>();
+    for (const cell of cells) {
+      for (const other of byRow.get(cell.row) ?? []) {
+        if (Math.abs(other - cell.col2) < COL2_PER_CELL) return false;
+      }
+      for (const existing of finalOccupiedByRow.get(cell.row) ?? []) {
+        if (Math.abs(existing - cell.col2) < COL2_PER_CELL) return false;
+      }
+      const list = byRow.get(cell.row) ?? [];
+      list.push(cell.col2);
+      byRow.set(cell.row, list);
+    }
+    return true;
+  };
+
   for (const group of groups) {
-    for (let radius = 0; radius <= ids.length + 1; radius += 1) {
-      let placed = false;
+    let placed = false;
+    for (let radius = 0; !placed; radius += 1) {
       for (const shift of shiftCandidates(radius)) {
         const cells = group.members.map((id) => {
           const rel = group.offsets.get(id)!;
           return {
             id,
-            col: group.target.col + rel.x + shift.x,
+            col2: group.target.col2 + rel.x * COL2_PER_CELL + shift.x2,
             row: group.target.row + rel.y + shift.y,
           };
         });
-        if (cells.some((cell) => occupied.has(cellKey(cell.col, cell.row)))) {
-          continue;
-        }
+        if (!fitsFinal(cells)) continue;
         for (const cell of cells) {
-          gridPos[cell.id] = { col: cell.col, row: cell.row };
-          occupied.add(cellKey(cell.col, cell.row));
+          gridPos[cell.id] = { col2: cell.col2, row: cell.row };
+          const list = finalOccupiedByRow.get(cell.row) ?? [];
+          list.push(cell.col2);
+          list.sort((a, b) => a - b);
+          finalOccupiedByRow.set(cell.row, list);
         }
         placed = true;
         break;
       }
-      if (placed) break;
     }
   }
 
-  const usedCols = ids.map((id) => gridPos[id].col);
+  const usedCols2 = ids.map((id) => gridPos[id].col2);
   const usedRows = ids.map((id) => gridPos[id].row);
-  const minUsedCol = Math.min(...usedCols);
-  const maxUsedCol = Math.max(...usedCols);
+  const minUsedCol2 = Math.min(...usedCols2);
+  const maxUsedCol2 = Math.max(...usedCols2);
   const minUsedRow = Math.min(...usedRows);
   const maxUsedRow = Math.max(...usedRows);
 
   const width = Math.max(
     640,
-    MARGIN_X * 2 + (maxUsedCol - minUsedCol) * NODE_SPACING_X + 120,
+    MARGIN * 2 +
+      ((maxUsedCol2 - minUsedCol2) / 2) * CELL_SIZE +
+      EXTRA_PADDING,
   );
   const baseHeight = Math.max(
     400,
-    MARGIN_Y * 2 + (maxUsedRow - minUsedRow) * ROW_HEIGHT + 90,
+    MARGIN * 2 + (maxUsedRow - minUsedRow) * CELL_SIZE + EXTRA_PADDING,
   );
   const height = baseHeight + legendHeight;
 
@@ -575,8 +613,10 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   for (const id of ids) {
     nodes[id] = {
       id,
-      x: MARGIN_X + (gridPos[id].col - minUsedCol) * NODE_SPACING_X,
-      y: MARGIN_Y + (gridPos[id].row - minUsedRow) * ROW_HEIGHT,
+      x:
+        MARGIN +
+        ((gridPos[id].col2 - minUsedCol2) / 2) * CELL_SIZE,
+      y: MARGIN + (gridPos[id].row - minUsedRow) * CELL_SIZE,
       gen: gridPos[id].row - minUsedRow,
     };
   }
@@ -587,7 +627,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
     if (pts.length === 0) continue;
     const minX = Math.min(...pts.map((p) => p.x)) - 62;
     const maxX = Math.max(...pts.map((p) => p.x)) + 62;
-    const minY = Math.min(...pts.map((p) => p.y)) - 48;
+    const minY = Math.min(...pts.map((p) => p.y)) - 62;
     const maxY = Math.max(...pts.map((p) => p.y)) + 62;
     households.push({
       household: hh,

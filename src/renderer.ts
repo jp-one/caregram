@@ -230,9 +230,9 @@ function renderRelations(
         `<line x1="${f(anchorX)}" y1="${f(anchorY)}" x2="${f(anchorX)}" y2="${f(midY)}" stroke="#24292f" stroke-width="1.8" />`,
       );
       addSegment({ x: anchorX, y: anchorY }, { x: anchorX, y: midY });
-      if (children.length > 1) {
-        const minX = Math.min(...children.map((c) => c.x));
-        const maxX = Math.max(...children.map((c) => c.x));
+      const minX = Math.min(anchorX, ...children.map((c) => c.x));
+      const maxX = Math.max(anchorX, ...children.map((c) => c.x));
+      if (maxX - minX > 0.5) {
         parts.push(
           `<line x1="${f(minX)}" y1="${f(midY)}" x2="${f(maxX)}" y2="${f(midY)}" stroke="#24292f" stroke-width="1.8" />`,
         );

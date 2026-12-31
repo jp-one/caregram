@@ -11,6 +11,7 @@ persons:
   c2: { sex: F, age: 55, role: [care_main], kinship: "本人の子", label: "長女" }
   s1: { sex: F, age: 56, label: "長男妻" }
   g1: { sex: M, age: 26, dist: "県外", label: "孫" }
+  n1: { sex: F, age: 72, label: "近所の人", dist: "隣" }
 
 households:
   - id: h_main
@@ -29,11 +30,16 @@ relations:
   - { type: married, from: [p2], to: [p1], note: "1962" }
   - { type: parent, from: [p1, p2], to: [c1, c2] }
   - { type: married, from: [c1], to: [s1] }
-  - { type: parent, from: [c1], to: [g1] }
+  - { type: parent, from: [c1, s1], to: [g1] }
 
 ecomaps:
   - { from: c2, to: p1, line: strong, direction: to_from, note: "毎日・主介護" }
   - { from: c1, to: p1, line: normal, direction: to_from, note: "月2回" }
   - { from: g1, to: p1, line: weak, note: "年1回" }
   - { from: c2, to: c1, line: conflict, direction: from_to, intensity: low, note: "葛藤" }
+  - { from: n1, to: p1, line: normal, direction: from_to, note: "見守り・挨拶" }
+
+layout:
+  - { person: p2, relative_to: p1, dx: 1, dy: 0 }
+  - { person: n1, relative_to: p1, dx: -1, dy: 0 }
 `;
