@@ -451,11 +451,17 @@ function buildAutoLayout(
     occupiedByRow.set(row, occupied);
   };
 
+  interface ParentChildEntry {
+    id: string;
+    relationIndex: number;
+    toIndex: number;
+  }
   interface ParentLink {
     parentIds: string[];
     relationIndex: number;
     toIndex: number;
     signature: string;
+    children: ParentChildEntry[];
   }
   const linksBySpouseCluster = new Map<number, ParentLink[]>();
   validRelations.forEach((rel, relIndex) => {
@@ -467,8 +473,19 @@ function buildAutoLayout(
       if (!(child in rowOf)) return;
       const spouseClusterId = spouseClusterOf[child];
       const list = linksBySpouseCluster.get(spouseClusterId) ?? [];
-      if (!list.some((link) => link.signature === signature)) {
-        list.push({ parentIds: parents, relationIndex: relIndex, toIndex, signature });
+      const existing = list.find((link) => link.signature === signature);
+      if (existing) {
+        if (!existing.children.some((entry) => entry.id === child)) {
+          existing.children.push({ id: child, relationIndex: relIndex, toIndex });
+        }
+      } else {
+        list.push({
+          parentIds: parents,
+          relationIndex: relIndex,
+          toIndex,
+          signature,
+          children: [{ id: child, relationIndex: relIndex, toIndex }],
+        });
       }
       linksBySpouseCluster.set(spouseClusterId, list);
     });
@@ -502,48 +519,92 @@ function buildAutoLayout(
           (a, b) =>
             a.relationIndex - b.relationIndex || a.toIndex - b.toIndex,
         )[0];
-    const orderedSiblingClusters = [...siblingGroups.values()].flatMap((group) => {
-      group.sort((a, b) => {
-        const linkA = earliestLink(a);
-        const linkB = earliestLink(b);
-        return (
-          linkA.relationIndex - linkB.relationIndex ||
-          linkA.toIndex - linkB.toIndex
-        );
-      });
-      const parentIds = new Set<string>();
-      for (const index of group) {
-        for (const link of linksBySpouseCluster.get(index)!) {
-          for (const parentId of link.parentIds) parentIds.add(parentId);
+    const orderedSiblingClusters = [...siblingGroups.entries()].flatMap(
+      ([signature, group]) => {
+        group.sort((a, b) => {
+          const linkA = earliestLink(a);
+          const linkB = earliestLink(b);
+          return (
+            linkA.relationIndex - linkB.relationIndex ||
+            linkA.toIndex - linkB.toIndex
+          );
+        });
+        const parentIds = new Set<string>();
+        for (const index of group) {
+          for (const link of linksBySpouseCluster.get(index)!) {
+            for (const parentId of link.parentIds) parentIds.add(parentId);
+          }
         }
-      }
-      const parentCols2 = [...parentIds]
-        .filter((id) => rowOf[id] < row && autoCol2[id] !== undefined)
-        .map((id) => autoCol2[id]);
-      if (parentCols2.length === 0) return [];
-      const center2 =
-        parentCols2.reduce((sum, col2) => sum + col2, 0) /
-        parentCols2.length;
-      const size = group.reduce(
-        (sum, index) => sum + spouseClusters[index].length,
-        0,
-      );
-      return [
-        {
-          members: group.flatMap((index) => spouseClusters[index]),
-          center2,
-          size,
-        },
-      ];
-    });
+        const parentCols2 = [...parentIds]
+          .filter((id) => rowOf[id] < row && autoCol2[id] !== undefined)
+          .map((id) => autoCol2[id]);
+        if (parentCols2.length === 0) return [];
+        const center2 =
+          parentCols2.reduce((sum, col2) => sum + col2, 0) /
+          parentCols2.length;
+        const members = group.flatMap((index) => spouseClusters[index]);
+        const memberIndexOf = new Map<string, number>();
+        members.forEach((id, index) => memberIndexOf.set(id, index));
+        const childOrder = new Map<
+          string,
+          { relationIndex: number; toIndex: number }
+        >();
+        for (const index of group) {
+          for (const link of linksBySpouseCluster.get(index)!) {
+            if (link.signature !== signature) continue;
+            for (const child of link.children) {
+              const current = childOrder.get(child.id);
+              if (
+                !current ||
+                child.relationIndex < current.relationIndex ||
+                (child.relationIndex === current.relationIndex &&
+                  child.toIndex < current.toIndex)
+              ) {
+                childOrder.set(child.id, {
+                  relationIndex: child.relationIndex,
+                  toIndex: child.toIndex,
+                });
+              }
+            }
+          }
+        }
+        const orderedChildIds = [...childOrder.entries()]
+          .sort(
+            (a, b) =>
+              a[1].relationIndex - b[1].relationIndex ||
+              a[1].toIndex - b[1].toIndex,
+          )
+          .map(([id]) => id);
+        const firstChildId = orderedChildIds[0] ?? members[0];
+        const lastChildId =
+          orderedChildIds[orderedChildIds.length - 1] ??
+          members[members.length - 1];
+        const firstChildIndex = memberIndexOf.get(firstChildId) ?? 0;
+        const lastChildIndex =
+          memberIndexOf.get(lastChildId) ?? members.length - 1;
+        return [
+          {
+            members,
+            center2,
+            firstChildIndex,
+            lastChildIndex,
+          },
+        ];
+      },
+    );
     orderedSiblingClusters.sort((a, b) => a.center2 - b.center2);
     for (const siblingCluster of orderedSiblingClusters) {
-      // 兄弟クラスタの中央 = 開始列2 + (size - 1)。親の中央列に合わせると、
-      // 子が奇数人のときだけ 0.5 マス単位のずれが生まれる。
+      // 最初の子と最後の子の中央 = 開始列2 + firstChildIndex + lastChildIndex。
+      // 配偶者を含めた並びのうち、子の部分だけを親の中央列に合わせる。
       const desiredStart2 = Math.round(
-        siblingCluster.center2 - (siblingCluster.size - 1),
+        siblingCluster.center2 -
+          (siblingCluster.firstChildIndex + siblingCluster.lastChildIndex),
       );
-      const start2 = findFreeSpan(row, siblingCluster.size, desiredStart2);
+      const start2 = findFreeSpan(
+        row,
+        siblingCluster.members.length,
+        desiredStart2,
+      );
       occupy(row, siblingCluster.members, start2);
       const siblingClusterId = siblingClusters.length;
       siblingClusters.push(siblingCluster.members);

@@ -73,6 +73,110 @@ relations:
   }
 });
 
+const childMidpointCases = [
+  {
+    label: "子1人の左に配偶者がある場合",
+    order: ["s1", "c1"],
+    children: ["c1"],
+    input: `
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  s1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1] }
+  - { type: married, from: [s1], to: [c1] }
+`,
+  },
+  {
+    label: "最初の子の左に配偶者がある場合",
+    order: ["s1", "c1", "c2"],
+    children: ["c1", "c2"],
+    input: `
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+  s1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+  - { type: married, from: [s1], to: [c1] }
+`,
+  },
+  {
+    label: "子の間に配偶者がある場合",
+    order: ["c1", "s1", "c2"],
+    children: ["c1", "c2"],
+    input: `
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+  s1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+  - { type: married, from: [c1], to: [s1] }
+`,
+  },
+  {
+    label: "最後の子の右に配偶者がある場合",
+    order: ["c1", "c2", "s1"],
+    children: ["c1", "c2"],
+    input: `
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+  s1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2] }
+  - { type: married, from: [c2], to: [s1] }
+`,
+  },
+  {
+    label: "3人の子の間に配偶者がある場合",
+    order: ["c1", "s3", "c2", "c3"],
+    children: ["c1", "c3"],
+    input: `
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+  c2: {}
+  c3: {}
+  s3: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1, c2, c3] }
+  - { type: married, from: [c1], to: [s3] }
+`,
+  },
+];
+
+for (const { label, order, children, input } of childMidpointCases) {
+  test(`兄弟クラスタの中央揃えは${label}も最初の子と最後の子で揃う`, () => {
+    const layout = layoutOf(input);
+    const xs = order.map((id) => layout.nodes[id].x);
+    for (let i = 1; i < xs.length; i += 1) {
+      assert.equal(xs[i] - xs[i - 1], CELL);
+    }
+    const firstChild = layout.nodes[children[0]];
+    const lastChild = layout.nodes[children[children.length - 1]];
+    assert.equal(
+      (firstChild.x + lastChild.x) / 2,
+      (layout.nodes.p1.x + layout.nodes.p2.x) / 2,
+    );
+  });
+}
+
 test("両親と子1人は0.5マスずらして親ペアの中央に揃う", () => {
   const layout = layoutOf(`
 persons:
