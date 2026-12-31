@@ -1,4 +1,9 @@
-import type { CaregramAST, Household, LayoutConstraint } from "./types";
+import type {
+  CaregramAST,
+  Household,
+  LayoutConstraint,
+  RelationType,
+} from "./types";
 
 export interface NodePos {
   id: string;
@@ -40,6 +45,11 @@ export interface ResolvedLayout {
   components: Map<string, string[]>;
 }
 
+export interface LayoutValidationError {
+  path: string;
+  message: string;
+}
+
 interface UnionNode {
   parent: string;
   dx: number;
@@ -58,6 +68,49 @@ function findUnionNode(
   return { root: parent.root, offset };
 }
 
+interface LayoutVector {
+  person: string;
+  relativeTo: string;
+  dx: number;
+  dy: number;
+  index: number;
+  horizontalIndex?: number;
+  verticalIndex?: number;
+}
+
+/**
+ * direction / steps の指定をグリッドの移動ベクトルへ変換する。
+ * 1 件の指定は上下左右の 1 方向だけを表し、同じ人物・基準に対する
+ * 左右と上下の指定（斜め移動）は 1 つのベクトルへ合成する。
+ */
+function getLayoutVectors(
+  constraints: readonly LayoutConstraint[],
+): LayoutVector[] {
+  const byPair = new Map<string, LayoutVector>();
+  constraints.forEach((c, index) => {
+    const key = JSON.stringify([c.person, c.relativeTo]);
+    let vector = byPair.get(key);
+    if (!vector) {
+      vector = {
+        person: c.person,
+        relativeTo: c.relativeTo,
+        dx: 0,
+        dy: 0,
+        index,
+      };
+      byPair.set(key, vector);
+    }
+    if (c.direction === "right" || c.direction === "left") {
+      vector.dx += c.direction === "right" ? c.steps : -c.steps;
+      vector.horizontalIndex = index;
+    } else {
+      vector.dy += c.direction === "down" ? c.steps : -c.steps;
+      vector.verticalIndex = index;
+    }
+  });
+  return [...byPair.values()];
+}
+
 /**
  * 相対指定 pos[person] - pos[relative_to] = (dx, dy) を連立させて解く。
  * 戻り値は制約に関与する各人物の、コンポーネント内での相対座標とそのグループ。
@@ -72,7 +125,7 @@ export function resolveLayoutConstraints(
     nodes.set(id, { parent: id, dx: 0, dy: 0 });
   }
 
-  const effective = constraints.filter(
+  const effective = getLayoutVectors(constraints).filter(
     (c) => nodes.has(c.person) && nodes.has(c.relativeTo),
   );
   for (const c of effective) {
@@ -120,7 +173,10 @@ function findRoot(parent: Map<string, string>, id: string): string {
   return resolved;
 }
 
-function computeGenerations(ast: CaregramAST, ids: string[]): Record<string, number> {
+function computeGenerations(
+  ast: Pick<CaregramAST, "relations">,
+  ids: string[],
+): Record<string, number> {
   const gen: Record<string, number> = {};
   for (const id of ids) gen[id] = 0;
 
@@ -182,18 +238,37 @@ function shiftCandidates(radius: number): HalfUnitShift[] {
   return list;
 }
 
-export function computeLayout(ast: CaregramAST): LayoutResult {
-  const ids = Object.keys(ast.persons);
-  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
-  if (ids.length === 0) {
-    return {
-      width: 640,
-      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING) + legendHeight,
-      nodes: {},
-      households: [],
-    };
-  }
+interface HardLink {
+  from: string;
+  to: string;
+  dx2: number;
+  dy: number;
+  kind: "spouse" | "sibling";
+}
 
+interface ParentPair {
+  parent: string;
+  child: string;
+}
+
+interface AutoLayout {
+  ids: string[];
+  rowOf: Record<string, number>;
+  autoCol2: Record<string, number>;
+  spouseClusterOf: Record<string, number>;
+  siblingClusterOf: Record<string, number>;
+  hardLinks: HardLink[];
+  parentPairs: ParentPair[];
+}
+
+/**
+ * relations から自動配置を求め、H（絶対制約）として扱う関係クラスタの内部形状を取り出す。
+ * 配偶者クラスタと兄弟クラスタ（同じ親を持つ子とその配偶者）は、それぞれ内部の相対位置を固定する。
+ */
+function buildAutoLayout(
+  ast: Pick<CaregramAST, "persons" | "relations">,
+): AutoLayout {
+  const ids = Object.keys(ast.persons);
   const gen = computeGenerations(ast, ids);
   const minGen = Math.min(...ids.map((id) => gen[id]));
   const rowOf: Record<string, number> = {};
@@ -206,86 +281,129 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   );
 
   // 結婚・離婚・別居（再婚・死別を含む）の配偶者を同じ行の連続した列にまとめる
+  const spouseRelations = validRelations.flatMap((rel, relIndex) => {
+    if (rel.type === "parent") return [];
+    const from = rel.from[0];
+    const to = rel.to[0];
+    if (!(from in rowOf) || !(to in rowOf)) return [];
+    return [{ type: rel.type, from, to, relIndex }];
+  });
   const spouseParent = buildUnionFind(ids);
-  for (const rel of validRelations) {
-    if (rel.type === "parent") continue;
-    const a = rel.from[0];
-    const b = rel.to[0];
-    if (a in rowOf && b in rowOf) {
-      spouseParent.set(findRoot(spouseParent, a), findRoot(spouseParent, b));
-    }
+  for (const rel of spouseRelations) {
+    spouseParent.set(findRoot(spouseParent, rel.from), findRoot(spouseParent, rel.to));
   }
 
-  const spouseAdj = new Map<string, string[]>();
-  for (const id of ids) spouseAdj.set(id, []);
-  for (const rel of validRelations) {
-    if (rel.type === "parent") continue;
-    const a = rel.from[0];
-    const b = rel.to[0];
-    if (!(a in rowOf && b in rowOf)) continue;
-    if (!spouseAdj.get(a)!.includes(b)) spouseAdj.get(a)!.push(b);
-    if (!spouseAdj.get(b)!.includes(a)) spouseAdj.get(b)!.push(a);
-  }
   const indexOf = new Map<string, number>();
   ids.forEach((id, index) => indexOf.set(id, index));
   const byDefinitionOrder = (a: string, b: string): number =>
     indexOf.get(a)! - indexOf.get(b)!;
-
-  // 再婚などで 1 人が複数の配偶者を持つ場合、その人物を中央に置いて両側へ並べる
-  const orderClusterMembers = (members: string[]): string[] => {
-    if (members.length <= 2) return members.slice().sort(byDefinitionOrder);
-    const memberSet = new Set(members);
-    const degree = (id: string): number =>
-      spouseAdj.get(id)!.filter((n) => memberSet.has(n)).length;
-    const endpoints = members
-      .filter((id) => degree(id) === 1)
-      .sort(byDefinitionOrder);
-    if (endpoints.length >= 2 && members.every((id) => degree(id) <= 2)) {
-      const order: string[] = [];
-      const visited = new Set<string>();
-      let current: string | undefined = endpoints[0];
-      while (current && !visited.has(current)) {
-        visited.add(current);
-        order.push(current);
-        current = spouseAdj
-          .get(current)!
-          .find((n) => memberSet.has(n) && !visited.has(n));
-      }
-      for (const id of members) {
-        if (!visited.has(id)) order.push(id);
-      }
-      return order;
-    }
-    const pivot = members
-      .slice()
-      .sort((a, b) => degree(b) - degree(a) || byDefinitionOrder(a, b))[0];
-    const others = members
-      .filter((id) => id !== pivot)
-      .sort(byDefinitionOrder);
-    const half = Math.ceil(others.length / 2);
-    return [
-      ...others.slice(0, half).reverse(),
-      pivot,
-      ...others.slice(half),
-    ];
+  const spousePriority: Record<Exclude<RelationType, "parent">, number> = {
+    married: 0,
+    separated: 1,
+    divorced: 2,
   };
 
-  const clusterMembers = new Map<string, string[]>();
+  // 配偶者クラスタの左右順は from を左、to を右とし、複数の配偶者は
+  // married → separated → divorced の順に近い側へ並べる。
+  const orderSpouseClusterMembers = (members: string[]): string[] => {
+    if (members.length <= 1) return members.slice();
+    const memberSet = new Set(members);
+    const relations = spouseRelations.filter(
+      (rel) => memberSet.has(rel.from) && memberSet.has(rel.to),
+    );
+    const adjacency = new Map<string, Set<string>>();
+    for (const id of members) adjacency.set(id, new Set());
+
+    const reaches = (start: string, target: string): boolean => {
+      const stack = [start];
+      const seen = new Set<string>();
+      while (stack.length > 0) {
+        const current = stack.pop()!;
+        if (current === target) return true;
+        if (seen.has(current)) continue;
+        seen.add(current);
+        for (const next of adjacency.get(current) ?? []) stack.push(next);
+      }
+      return false;
+    };
+    const addBefore = (left: string, right: string): void => {
+      if (left === right || reaches(left, right) || reaches(right, left)) return;
+      adjacency.get(left)!.add(right);
+    };
+
+    // まず from -> to の向きを固定する
+    for (const rel of relations) addBefore(rel.from, rel.to);
+
+    const byFrom = new Map<string, typeof relations>();
+    const byTo = new Map<string, typeof relations>();
+    for (const rel of relations) {
+      const fromList = byFrom.get(rel.from) ?? [];
+      fromList.push(rel);
+      byFrom.set(rel.from, fromList);
+      const toList = byTo.get(rel.to) ?? [];
+      toList.push(rel);
+      byTo.set(rel.to, toList);
+    }
+    // 同じ from から複数の配偶者へ伸びる場合は、優先度の高い関係を左（from の近く）に置く
+    for (const list of byFrom.values()) {
+      list.sort(
+        (a, b) =>
+          spousePriority[a.type] - spousePriority[b.type] ||
+          a.relIndex - b.relIndex,
+      );
+      for (let i = 1; i < list.length; i += 1) {
+        addBefore(list[i - 1].to, list[i].to);
+      }
+    }
+    // 同じ to へ複数の from から伸びる場合は、優先度の高い関係を右（to の近く）に置く
+    for (const list of byTo.values()) {
+      list.sort(
+        (a, b) =>
+          spousePriority[b.type] - spousePriority[a.type] ||
+          a.relIndex - b.relIndex,
+      );
+      for (let i = 1; i < list.length; i += 1) {
+        addBefore(list[i - 1].from, list[i].from);
+      }
+    }
+
+    const ordered: string[] = [];
+    const placed = new Set<string>();
+    while (ordered.length < members.length) {
+      const candidates = members.filter((id) => {
+        if (placed.has(id)) return false;
+        for (const [left, rights] of adjacency) {
+          if (!placed.has(left) && rights.has(id)) return false;
+        }
+        return true;
+      });
+      candidates.sort(byDefinitionOrder);
+      const next = candidates[0] ?? members.find((id) => !placed.has(id))!;
+      ordered.push(next);
+      placed.add(next);
+    }
+    return ordered;
+  };
+
+  const spouseClusterMembers = new Map<string, string[]>();
   for (const id of ids) {
     const root = findRoot(spouseParent, id);
-    if (!clusterMembers.has(root)) clusterMembers.set(root, []);
-    clusterMembers.get(root)!.push(id);
+    if (!spouseClusterMembers.has(root)) spouseClusterMembers.set(root, []);
+    spouseClusterMembers.get(root)!.push(id);
   }
-  const clusters = [...clusterMembers.values()].map(orderClusterMembers);
-  const clusterOf: Record<string, number> = {};
-  const clusterRow: number[] = [];
-  clusters.forEach((members, index) => {
+  const spouseClusters = [...spouseClusterMembers.values()].map(
+    orderSpouseClusterMembers,
+  );
+  const spouseClusterOf: Record<string, number> = {};
+  spouseClusters.forEach((members, index) => {
+    for (const id of members) spouseClusterOf[id] = index;
+  });
+
+  const spouseClusterRow: number[] = [];
+  spouseClusters.forEach((members, index) => {
     const row = Math.max(...members.map((id) => rowOf[id]));
-    clusterRow[index] = row;
-    for (const id of members) {
-      clusterOf[id] = index;
-      rowOf[id] = row;
-    }
+    spouseClusterRow[index] = row;
+    for (const id of members) rowOf[id] = row;
   });
 
   // 自動配置（グリッド座標）: 行＝世代、列＝横並び。
@@ -335,51 +453,67 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
 
   interface ParentLink {
     parentIds: string[];
-    order: number;
+    relationIndex: number;
+    toIndex: number;
     signature: string;
   }
-  const linksByCluster = new Map<number, ParentLink[]>();
+  const linksBySpouseCluster = new Map<number, ParentLink[]>();
   validRelations.forEach((rel, relIndex) => {
     if (rel.type !== "parent") return;
     const parents = [...new Set(rel.from.filter((id) => id in rowOf))];
     if (parents.length === 0) return;
     const signature = parents.slice().sort().join("|");
-    for (const child of rel.to.filter((id) => id in rowOf)) {
-      const cluster = clusterOf[child];
-      const list = linksByCluster.get(cluster) ?? [];
+    rel.to.forEach((child, toIndex) => {
+      if (!(child in rowOf)) return;
+      const spouseClusterId = spouseClusterOf[child];
+      const list = linksBySpouseCluster.get(spouseClusterId) ?? [];
       if (!list.some((link) => link.signature === signature)) {
-        list.push({ parentIds: parents, order: relIndex, signature });
+        list.push({ parentIds: parents, relationIndex: relIndex, toIndex, signature });
       }
-      linksByCluster.set(cluster, list);
-    }
+      linksBySpouseCluster.set(spouseClusterId, list);
+    });
   });
 
-  const maxRow = Math.max(...clusterRow);
+  const siblingClusters: string[][] = [];
+  const siblingClusterOf: Record<string, number> = {};
+
+  const maxRow = Math.max(...spouseClusterRow);
   for (let row = 0; row <= maxRow; row += 1) {
-    const rowClusters = clusters
+    const rowSpouseClusters = spouseClusters
       .map((_, index) => index)
-      .filter((index) => clusterRow[index] === row);
-    const linked = rowClusters.filter(
-      (index) => (linksByCluster.get(index)?.length ?? 0) > 0,
+      .filter((index) => spouseClusterRow[index] === row);
+    const linked = rowSpouseClusters.filter(
+      (index) => (linksBySpouseCluster.get(index)?.length ?? 0) > 0,
     );
 
-    // 同じ親を持つ子を兄弟順に横並びにし、親ペアの中央に置く（親権者側へ寄せない）
-    const blocks = new Map<string, number[]>();
+    // 同じ親を持つ子を parent の to 配列順に横並びにし、親ペアの中央に置く（親権者側へ寄せない）
+    const siblingGroups = new Map<string, number[]>();
     for (const index of linked) {
-      const primary = linksByCluster.get(index)![0];
-      const list = blocks.get(primary.signature) ?? [];
+      const primary = linksBySpouseCluster.get(index)![0];
+      const list = siblingGroups.get(primary.signature) ?? [];
       list.push(index);
-      blocks.set(primary.signature, list);
+      siblingGroups.set(primary.signature, list);
     }
-    const orderedBlocks = [...blocks.values()].flatMap((block) => {
-      block.sort(
-        (a, b) =>
-          Math.min(...linksByCluster.get(a)!.map((l) => l.order)) -
-          Math.min(...linksByCluster.get(b)!.map((l) => l.order)),
-      );
+    const earliestLink = (index: number): ParentLink =>
+      linksBySpouseCluster
+        .get(index)!
+        .slice()
+        .sort(
+          (a, b) =>
+            a.relationIndex - b.relationIndex || a.toIndex - b.toIndex,
+        )[0];
+    const orderedSiblingClusters = [...siblingGroups.values()].flatMap((group) => {
+      group.sort((a, b) => {
+        const linkA = earliestLink(a);
+        const linkB = earliestLink(b);
+        return (
+          linkA.relationIndex - linkB.relationIndex ||
+          linkA.toIndex - linkB.toIndex
+        );
+      });
       const parentIds = new Set<string>();
-      for (const index of block) {
-        for (const link of linksByCluster.get(index)!) {
+      for (const index of group) {
+        for (const link of linksBySpouseCluster.get(index)!) {
           for (const parentId of link.parentIds) parentIds.add(parentId);
         }
       }
@@ -390,26 +524,36 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
       const center2 =
         parentCols2.reduce((sum, col2) => sum + col2, 0) /
         parentCols2.length;
-      const size = block.reduce((sum, index) => sum + clusters[index].length, 0);
+      const size = group.reduce(
+        (sum, index) => sum + spouseClusters[index].length,
+        0,
+      );
       return [
         {
-          members: block.flatMap((index) => clusters[index]),
+          members: group.flatMap((index) => spouseClusters[index]),
           center2,
           size,
         },
       ];
     });
-    orderedBlocks.sort((a, b) => a.center2 - b.center2);
-    for (const block of orderedBlocks) {
-      // 子ブロックの中央 = 開始列2 + (size - 1)。親の中央列に合わせると、
+    orderedSiblingClusters.sort((a, b) => a.center2 - b.center2);
+    for (const siblingCluster of orderedSiblingClusters) {
+      // 兄弟クラスタの中央 = 開始列2 + (size - 1)。親の中央列に合わせると、
       // 子が奇数人のときだけ 0.5 マス単位のずれが生まれる。
-      const desiredStart2 = Math.round(block.center2 - (block.size - 1));
-      const start2 = findFreeSpan(row, block.size, desiredStart2);
-      occupy(row, block.members, start2);
+      const desiredStart2 = Math.round(
+        siblingCluster.center2 - (siblingCluster.size - 1),
+      );
+      const start2 = findFreeSpan(row, siblingCluster.size, desiredStart2);
+      occupy(row, siblingCluster.members, start2);
+      const siblingClusterId = siblingClusters.length;
+      siblingClusters.push(siblingCluster.members);
+      for (const id of siblingCluster.members) {
+        siblingClusterOf[id] = siblingClusterId;
+      }
     }
 
-    for (const index of rowClusters) {
-      const members = clusters[index];
+    for (const index of rowSpouseClusters) {
+      const members = spouseClusters[index];
       if (linked.includes(index) && members.every((id) => autoCol2[id] !== undefined)) {
         continue;
       }
@@ -420,129 +564,372 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   const minCol2 = Math.min(...ids.map((id) => autoCol2[id]));
   for (const id of ids) autoCol2[id] -= minCol2;
 
-  // 相対指定を適用する。同じマスへ重なる指定は同じ剛性グループに含めず、
-  // 1 人を代表として残りを重なり回避の段階で個別に退避させる。
-  const resolved = resolveLayoutConstraints(ast.layout, ids);
-  const components = resolved?.components ?? new Map<string, string[]>();
-  const offsets = resolved?.offsets ?? new Map<string, GridOffset>();
-  const offsetKey = (o: GridOffset): string => `${o.x},${o.y}`;
-  const parseOffsetKey = (key: string): GridOffset => {
-    const [x, y] = key.split(",").map(Number);
-    return { x, y };
+  const hardLinks: HardLink[] = [];
+  const seenLinks = new Set<string>();
+  const addHardLink = (
+    from: string,
+    to: string,
+    kind: HardLink["kind"],
+  ): void => {
+    const dx2 = autoCol2[to] - autoCol2[from];
+    const dy = rowOf[to] - rowOf[from];
+    if (dx2 === 0 && dy === 0) return;
+    const key = `${from}>${to}:${dx2},${dy}`;
+    if (seenLinks.has(key)) return;
+    seenLinks.add(key);
+    hardLinks.push({ from, to, dx2, dy, kind });
   };
+  for (const members of spouseClusters) {
+    for (let i = 1; i < members.length; i += 1) {
+      addHardLink(members[i - 1], members[i], "spouse");
+    }
+  }
+  for (const members of siblingClusters) {
+    for (let i = 1; i < members.length; i += 1) {
+      addHardLink(members[i - 1], members[i], "sibling");
+    }
+  }
+
+  const parentPairs: ParentPair[] = [];
+  const seenParentPairs = new Set<string>();
+  for (const rel of validRelations) {
+    if (rel.type !== "parent") continue;
+    const parents = [...new Set(rel.from.filter((id) => id in rowOf))];
+    for (const child of rel.to.filter((id) => id in rowOf)) {
+      for (const parent of parents) {
+        if (parent === child) continue;
+        const key = `${parent}>${child}`;
+        if (seenParentPairs.has(key)) continue;
+        seenParentPairs.add(key);
+        parentPairs.push({ parent, child });
+      }
+    }
+  }
+
+  return {
+    ids,
+    rowOf,
+    autoCol2,
+    spouseClusterOf,
+    siblingClusterOf,
+    hardLinks,
+    parentPairs,
+  };
+}
+
+interface HardUnits {
+  unitOf: Record<string, string>;
+  units: Map<string, string[]>;
+}
+
+function buildHardUnits(auto: AutoLayout): HardUnits {
+  const parent = buildUnionFind(auto.ids);
+  for (const link of auto.hardLinks) {
+    parent.set(findRoot(parent, link.from), findRoot(parent, link.to));
+  }
+  const units = new Map<string, string[]>();
+  const unitOf: Record<string, string> = {};
+  for (const id of auto.ids) {
+    const root = findRoot(parent, id);
+    unitOf[id] = root;
+    const list = units.get(root) ?? [];
+    list.push(id);
+    units.set(root, list);
+  }
+  return { unitOf, units };
+}
+
+interface SolvedConstraints {
+  offsets: Map<string, GridOffset>;
+  rootOf: Map<string, string>;
+  errors: LayoutValidationError[];
+}
+
+/**
+ * H（配偶者・兄弟のクラスタ内部形状）を先に固定し、その上に layout（L）を連立させる。
+ * H または親子の上下と矛盾する layout 指定はエラーとして報告し、その指定だけを適用しない。
+ */
+function solveConstraints(
+  auto: AutoLayout,
+  layout: readonly LayoutConstraint[],
+): SolvedConstraints {
+  const nodes = new Map<string, UnionNode>();
+  for (const id of auto.ids) {
+    nodes.set(id, { parent: id, dx: 0, dy: 0 });
+  }
+  const idSet = new Set(auto.ids);
+  const hardUnits = buildHardUnits(auto);
+
+  const addEdge = (
+    from: string,
+    to: string,
+    dx: number,
+    dy: number,
+  ): boolean => {
+    // pos[to] - pos[from] = (dx, dy)
+    const a = findUnionNode(nodes, from);
+    const b = findUnionNode(nodes, to);
+    if (a.root === b.root) {
+      return b.offset.x - a.offset.x === dx && b.offset.y - a.offset.y === dy;
+    }
+    nodes.set(b.root, {
+      parent: a.root,
+      dx: dx + a.offset.x - b.offset.x,
+      dy: dy + a.offset.y - b.offset.y,
+    });
+    return true;
+  };
+
+  for (const link of auto.hardLinks) {
+    addEdge(link.from, link.to, link.dx2, link.dy);
+  }
+
+  const componentHasHardGroup = (root: string): boolean => {
+    for (const id of auto.ids) {
+      const found = findUnionNode(nodes, id);
+      if (found.root !== root) continue;
+      const unit = hardUnits.unitOf[id];
+      if ((hardUnits.units.get(unit)?.length ?? 1) > 1) return true;
+    }
+    return false;
+  };
+
+  const errors: LayoutValidationError[] = [];
+  const effectiveLayout = getLayoutVectors(layout).filter(
+    (c) => idSet.has(c.person) && idSet.has(c.relativeTo),
+  );
+
+  for (const c of effectiveLayout) {
+    const dx2 = c.dx * COL2_PER_CELL;
+    const person = findUnionNode(nodes, c.person);
+    const relative = findUnionNode(nodes, c.relativeTo);
+
+    if (person.root === relative.root) {
+      const actualDx2 = person.offset.x - relative.offset.x;
+      const actualDy = person.offset.y - relative.offset.y;
+      if (actualDx2 === dx2 && actualDy === c.dy) {
+        continue;
+      }
+      // 合成したベクトルのうち、実際に食い違った軸の指定を報告する
+      let conflictIndex = c.index;
+      if (actualDx2 !== dx2 && c.horizontalIndex !== undefined) {
+        conflictIndex = c.horizontalIndex;
+      } else if (actualDy !== c.dy && c.verticalIndex !== undefined) {
+        conflictIndex = c.verticalIndex;
+      }
+      const sameSpouse =
+        auto.spouseClusterOf[c.person] !== undefined &&
+        auto.spouseClusterOf[c.person] === auto.spouseClusterOf[c.relativeTo];
+      const sameSibling =
+        auto.siblingClusterOf[c.person] !== undefined &&
+        auto.siblingClusterOf[c.person] === auto.siblingClusterOf[c.relativeTo];
+      if (sameSpouse) {
+        errors.push({
+          path: `layout[${conflictIndex}]`,
+          message: "配偶者の隣並びと矛盾しています",
+        });
+      } else if (sameSibling) {
+        errors.push({
+          path: `layout[${conflictIndex}]`,
+          message: "兄弟の横並びと矛盾しています",
+        });
+      } else if (componentHasHardGroup(person.root)) {
+        errors.push({
+          path: `layout[${conflictIndex}]`,
+          message: "関係から決まる横並びと矛盾しています",
+        });
+      } else {
+        errors.push({
+          path: "layout",
+          message: "相対指定の循環に矛盾があります",
+        });
+      }
+      continue;
+    }
+
+    // コンポーネントを結合すると親子の上下関係が逆転しないか確認する
+    const delta = {
+      x: dx2 + relative.offset.x - person.offset.x,
+      y: c.dy + relative.offset.y - person.offset.y,
+    };
+    let inversion = false;
+    for (const pair of auto.parentPairs) {
+      const parentRoot = findUnionNode(nodes, pair.parent).root;
+      const childRoot = findUnionNode(nodes, pair.child).root;
+      const inMerged =
+        (parentRoot === person.root || parentRoot === relative.root) &&
+        (childRoot === person.root || childRoot === relative.root);
+      if (!inMerged) continue;
+      const parentOffset = findUnionNode(nodes, pair.parent).offset;
+      const childOffset = findUnionNode(nodes, pair.child).offset;
+      const parentRow =
+        parentOffset.y + (parentRoot === person.root ? delta.y : 0);
+      const childRow =
+        childOffset.y + (childRoot === person.root ? delta.y : 0);
+      if (childRow <= parentRow) {
+        inversion = true;
+        break;
+      }
+    }
+    if (inversion) {
+      errors.push({
+        path: `layout[${c.verticalIndex ?? c.index}]`,
+        message: "親子の上下関係が逆転します",
+      });
+      continue;
+    }
+
+    addEdge(c.relativeTo, c.person, dx2, c.dy);
+  }
+
+  const offsets = new Map<string, GridOffset>();
+  const rootOf = new Map<string, string>();
+  for (const id of auto.ids) {
+    const found = findUnionNode(nodes, id);
+    offsets.set(id, found.offset);
+    rootOf.set(id, found.root);
+  }
+  return { offsets, rootOf, errors };
+}
+
+export function validateLayoutWithRelations(
+  ast: Pick<CaregramAST, "persons" | "relations" | "layout">,
+): LayoutValidationError[] {
+  if (Object.keys(ast.persons).length === 0) return [];
+  const auto = buildAutoLayout(ast);
+  return solveConstraints(auto, ast.layout).errors;
+}
+
+export function computeLayout(ast: CaregramAST): LayoutResult {
+  const ids = Object.keys(ast.persons);
+  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
+  if (ids.length === 0) {
+    return {
+      width: 640,
+      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING) + legendHeight,
+      nodes: {},
+      households: [],
+    };
+  }
+
+  const auto = buildAutoLayout(ast);
+  const { rowOf, autoCol2 } = auto;
+  const solved = solveConstraints(auto, ast.layout);
+  const offsets = solved.offsets;
+  const rootOf = solved.rootOf;
+  const hardUnits = buildHardUnits(auto);
+
+  const indexOf = new Map<string, number>();
+  ids.forEach((id, index) => indexOf.set(id, index));
+  const byDefinitionOrder = (a: string, b: string): number =>
+    indexOf.get(a)! - indexOf.get(b)!;
+
+  const layoutTouched = new Set<string>();
+  for (const c of ast.layout) {
+    if (ids.includes(c.person) && ids.includes(c.relativeTo)) {
+      layoutTouched.add(c.person);
+      layoutTouched.add(c.relativeTo);
+    }
+  }
 
   interface LayoutGroup {
     members: string[];
     offsets: Map<string, GridOffset>;
     target: GridPos;
     constrained: boolean;
+    extra: boolean;
     sortKey: string;
   }
   const groups: LayoutGroup[] = [];
-  const grouped = new Set<string>();
 
-  for (const [, members] of components) {
-    const classes = new Map<string, string[]>();
+  const componentMembers = new Map<string, string[]>();
+  for (const id of ids) {
+    const root = rootOf.get(id)!;
+    const list = componentMembers.get(root) ?? [];
+    list.push(id);
+    componentMembers.set(root, list);
+  }
+
+  for (const members of componentMembers.values()) {
+    // H の剛体単位（配偶者クラスタ・兄弟クラスタ）は分割せず、同じマスに重なる
+    // 別単位だけを別グループへ分けて退避させる。
+    const unitsInComponent = new Map<string, string[]>();
     for (const id of members) {
-      const key = offsetKey(offsets.get(id)!);
-      const list = classes.get(key) ?? [];
+      const unit = hardUnits.unitOf[id];
+      const list = unitsInComponent.get(unit) ?? [];
       list.push(id);
-      classes.set(key, list);
+      unitsInComponent.set(unit, list);
     }
-    for (const list of classes.values()) list.sort(byDefinitionOrder);
-    const classKeys = [...classes.keys()].sort((a, b) =>
-      byDefinitionOrder(classes.get(a)![0], classes.get(b)![0]),
-    );
-    const representative = new Map<string, string>();
-    for (const key of classKeys) representative.set(key, classes.get(key)![0]);
-
-    const classParent = buildUnionFind(classKeys);
-    for (const c of ast.layout) {
-      if (!offsets.has(c.person) || !offsets.has(c.relativeTo)) continue;
-      if (!members.includes(c.person)) continue;
-      const ka = offsetKey(offsets.get(c.person)!);
-      const kb = offsetKey(offsets.get(c.relativeTo)!);
-      if (ka === kb) continue;
-      classParent.set(findRoot(classParent, ka), findRoot(classParent, kb));
-    }
-    const classGroups = new Map<string, string[]>();
-    for (const key of classKeys) {
-      const root = findRoot(classParent, key);
-      const list = classGroups.get(root) ?? [];
-      list.push(key);
-      classGroups.set(root, list);
-    }
-
-    for (const keys of classGroups.values()) {
-      const baseOffset = parseOffsetKey(keys[0]);
-      const rel = new Map<string, GridOffset>();
-      let sumCol2 = 0;
-      let sumRow = 0;
-      const classTarget = new Map<string, GridPos>();
-      for (const key of keys) {
-        const id = representative.get(key)!;
-        const offset = offsets.get(id)!;
-        const r = { x: offset.x - baseOffset.x, y: offset.y - baseOffset.y };
-        rel.set(id, r);
-        sumCol2 += autoCol2[id] - r.x * COL2_PER_CELL;
-        sumRow += rowOf[id] - r.y;
-        grouped.add(id);
+    const unitList = [...unitsInComponent.entries()].sort((a, b) => {
+      const firstA = a[1].slice().sort(byDefinitionOrder)[0];
+      const firstB = b[1].slice().sort(byDefinitionOrder)[0];
+      return byDefinitionOrder(firstA, firstB);
+    });
+    const cellKey = (id: string): string => {
+      const off = offsets.get(id)!;
+      return `${off.x},${off.y}`;
+    };
+    const buckets: string[][] = [];
+    const bucketCells: Set<string>[] = [];
+    for (const [unitId, unitMembers] of unitList) {
+      const cells = unitMembers.map(cellKey);
+      let bucketIndex = buckets.findIndex(
+        (_, index) => !cells.some((key) => bucketCells[index].has(key)),
+      );
+      if (bucketIndex === -1) {
+        bucketIndex = buckets.length;
+        buckets.push([]);
+        bucketCells.push(new Set());
       }
-      const target = {
-        col2: Math.round(sumCol2 / keys.length),
-        row: Math.round(sumRow / keys.length),
-      };
-      for (const key of keys) {
-        const r = {
-          x: parseOffsetKey(key).x - baseOffset.x,
-          y: parseOffsetKey(key).y - baseOffset.y,
-        };
-        classTarget.set(key, {
-          col2: target.col2 + r.x * COL2_PER_CELL,
-          row: target.row + r.y,
-        });
+      buckets[bucketIndex].push(unitId);
+      for (const key of cells) bucketCells[bucketIndex].add(key);
+    }
+
+    const hasLayout = members.some((id) => layoutTouched.has(id));
+    // 重なりを避ける基準位置は、重複しない主グループの自動配置から求める。
+    // 同じマスへ重なった別グループは同じ目標を持ち、後から近傍へ退避する。
+    const mainMembers = buckets[0]
+      .flatMap((unitId) => unitsInComponent.get(unitId)!)
+      .sort(byDefinitionOrder);
+    let sumCol2 = 0;
+    let sumRow = 0;
+    for (const id of mainMembers) {
+      const offset = offsets.get(id)!;
+      sumCol2 += autoCol2[id] - offset.x;
+      sumRow += rowOf[id] - offset.y;
+    }
+    const target = {
+      col2: Math.round(sumCol2 / mainMembers.length),
+      row: Math.round(sumRow / mainMembers.length),
+    };
+    buckets.forEach((bucket, bucketIndex) => {
+      const groupMembers = bucket
+        .flatMap((unitId) => unitsInComponent.get(unitId)!)
+        .sort(byDefinitionOrder);
+      const groupOffsets = new Map<string, GridOffset>();
+      for (const id of groupMembers) {
+        const offset = offsets.get(id)!;
+        groupOffsets.set(id, { x: offset.x, y: offset.y });
       }
       groups.push({
-        members: keys.map((key) => representative.get(key)!).sort(byDefinitionOrder),
-        offsets: rel,
+        members: groupMembers,
+        offsets: groupOffsets,
         target,
-        constrained: true,
-        sortKey: `${target.row},${target.col2},${representative.get(keys[0])!}`,
+        constrained: hasLayout,
+        extra: bucketIndex > 0,
+        sortKey: `${target.row},${target.col2},${groupMembers[0]}`,
       });
-      // 同一マスを指定された残りの人物は、そのマスを目標に個別のグループへ分ける
-      for (const key of keys) {
-        for (const id of classes.get(key)!.slice(1)) {
-          const extraTarget = classTarget.get(key)!;
-          groups.push({
-            members: [id],
-            offsets: new Map([[id, { x: 0, y: 0 }]]),
-            target: extraTarget,
-            constrained: true,
-            sortKey: `${extraTarget.row},${extraTarget.col2},${id}`,
-          });
-          grouped.add(id);
-        }
-      }
-    }
-  }
-  for (const id of ids) {
-    if (grouped.has(id)) continue;
-    const target = { col2: autoCol2[id], row: rowOf[id] };
-    groups.push({
-      members: [id],
-      offsets: new Map([[id, { x: 0, y: 0 }]]),
-      target,
-      constrained: false,
-      sortKey: `${target.row},${target.col2},${id}`,
     });
   }
+
   groups.sort((a, b) => {
     if (a.constrained !== b.constrained) return a.constrained ? -1 : 1;
+    if (a.extra !== b.extra) return a.extra ? 1 : -1;
     return a.sortKey.localeCompare(b.sortKey, "en", { numeric: true });
   });
 
   // 重なり回避: 制約グループの相対関係を保ったまま、最も近い空きマスへ平行移動する。
-  // 同一行では最低 1 マス（col2 で 2）の間隔を空ける。
+  // 同一行では最低 1 マス（col2 で 2）の間隔を空け、親子の上下関係も崩さない。
   const gridPos: Record<string, GridPos> = {};
   const finalOccupiedByRow = new Map<number, number[]>();
 
@@ -550,6 +937,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
     cells: Array<{ id: string; col2: number; row: number }>,
   ): boolean => {
     const byRow = new Map<number, number[]>();
+    const candidateRows = new Map<string, number>();
     for (const cell of cells) {
       for (const other of byRow.get(cell.row) ?? []) {
         if (Math.abs(other - cell.col2) < COL2_PER_CELL) return false;
@@ -560,6 +948,20 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
       const list = byRow.get(cell.row) ?? [];
       list.push(cell.col2);
       byRow.set(cell.row, list);
+      candidateRows.set(cell.id, cell.row);
+    }
+    for (const { parent, child } of auto.parentPairs) {
+      const parentRow =
+        candidateRows.get(parent) ?? gridPos[parent]?.row;
+      const childRow =
+        candidateRows.get(child) ?? gridPos[child]?.row;
+      if (
+        parentRow !== undefined &&
+        childRow !== undefined &&
+        childRow <= parentRow
+      ) {
+        return false;
+      }
     }
     return true;
   };
@@ -572,7 +974,7 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
           const rel = group.offsets.get(id)!;
           return {
             id,
-            col2: group.target.col2 + rel.x * COL2_PER_CELL + shift.x2,
+            col2: group.target.col2 + rel.x + shift.x2,
             row: group.target.row + rel.y + shift.y,
           };
         });

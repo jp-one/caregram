@@ -67,11 +67,13 @@ export interface Ecomap {
   note?: string;
 }
 
+export type LayoutDirection = "up" | "down" | "left" | "right";
+
 export interface LayoutConstraint {
   person: string;
   relativeTo: string;
-  dx: number;
-  dy: number;
+  direction: LayoutDirection;
+  steps: number;
 }
 
 export interface CaregramAST {

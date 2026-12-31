@@ -40,6 +40,6 @@ ecomaps:
   - { from: n1, to: p1, line: normal, direction: from_to, note: "見守り・挨拶" }
 
 layout:
-  - { person: p2, relative_to: p1, dx: 1, dy: 0 }
-  - { person: n1, relative_to: p1, dx: -1, dy: 0 }
+  - { person: p2, relative_to: p1, direction: left }
+  - { person: n1, relative_to: p1, direction: left }
 `;

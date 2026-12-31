@@ -196,8 +196,8 @@ test("サンプル DSL を新仕様として解析できる", () => {
   assert.equal(neighborRelation?.note, "見守り・挨拶");
 
   assert.deepEqual(ast.layout, [
-    { person: "p2", relativeTo: "p1", dx: 1, dy: 0 },
-    { person: "n1", relativeTo: "p1", dx: -1, dy: 0 },
+    { person: "p2", relativeTo: "p1", direction: "left", steps: 1 },
+    { person: "n1", relativeTo: "p1", direction: "left", steps: 1 },
   ]);
 });
 
@@ -703,29 +703,35 @@ relations:
   - { type: married, from: [p1], to: [p2] }
   - { type: parent, from: [p1, p2], to: [c1, c2] }
 layout:
-  - { person: c1, relative_to: p1, dx: 2, dy: -1 }
-  - { person: c2, relative_to: c1, dx: -1 }
+  - { person: c1, relative_to: p1, direction: right, steps: 2 }
+  - { person: c1, relative_to: p1, direction: down }
+  - { person: c2, relative_to: c1, direction: right }
 `);
   assert.deepEqual(warnings, []);
   assert.deepEqual(ast.layout, [
-    { person: "c1", relativeTo: "p1", dx: 2, dy: -1 },
-    { person: "c2", relativeTo: "c1", dx: -1, dy: 0 },
+    { person: "c1", relativeTo: "p1", direction: "right", steps: 2 },
+    { person: "c1", relativeTo: "p1", direction: "down", steps: 1 },
+    { person: "c2", relativeTo: "c1", direction: "right", steps: 1 },
   ]);
 
   const json = JSON.stringify({
     persons: { a: {}, b: {} },
-    layout: [{ person: "b", relative_to: "a", dx: -2, dy: 1 }],
+    layout: [
+      { person: "b", relative_to: "a", direction: "left", steps: 2 },
+      { person: "b", relative_to: "a", direction: "down" },
+    ],
   });
   const parsedJson = parseCaregram(json);
   assert.deepEqual(parsedJson.ast.layout, [
-    { person: "b", relativeTo: "a", dx: -2, dy: 1 },
+    { person: "b", relativeTo: "a", direction: "left", steps: 2 },
+    { person: "b", relativeTo: "a", direction: "down", steps: 1 },
   ]);
 
   const warned = parseCaregram(`
 persons: { a: {} }
 layout:
-  - { person: a, relative_to: missing, dx: 1 }
-  - { person: missing2, relative_to: a, dy: 1 }
+  - { person: a, relative_to: missing, direction: right }
+  - { person: missing2, relative_to: a, direction: down }
 `);
   assert.ok(warned.warnings.some((w) => w.startsWith("layout[0].relative_to:")));
   assert.ok(warned.warnings.some((w) => w.startsWith("layout[1].person:")));
@@ -733,18 +739,28 @@ layout:
   const errors = getErrors(`
 persons: { a: {}, b: {} }
 layout:
-  - { person: a, relative_to: b, dx: "1", dy: 1.5, extra: true }
-  - { person: a, relative_to: b, dx: 1 }
-  - { person: a, relative_to: a }
-  - { person: b, relative_to: a, dx: 1, dy: 1 }
-  - { person: a, relative_to: b, dx: -1, dy: -1 }
+  - { person: a, relative_to: b, dx: 1, dy: 1 }
+  - { person: a, relative_to: b, direction: diagonal }
+  - { person: a, relative_to: b, direction: right, extra: true }
+  - { person: b, relative_to: a, direction: down, steps: 0 }
+  - { person: b, relative_to: a, direction: up, steps: 1.5 }
+  - { person: a, relative_to: a, direction: right }
+  - { person: a, relative_to: b, direction: right }
+  - { person: a, relative_to: b, direction: left }
 `);
-  assert.ok(errors.some((e) => e.startsWith("layout[0].dx:")));
-  assert.ok(errors.some((e) => e.startsWith("layout[0].dy:")));
-  assert.ok(errors.some((e) => e.startsWith("layout[0].extra:")));
-  assert.ok(errors.some((e) => e.startsWith("layout[1].person:")));
-  assert.ok(errors.some((e) => e.startsWith("layout[2].relative_to:")));
-  assert.ok(errors.some((e) => e.startsWith("layout:")));
+  assert.ok(
+    errors.some(
+      (e) =>
+        e.startsWith("layout[0]: dx / dy は廃止されました") &&
+        e.includes("direction"),
+    ),
+  );
+  assert.ok(errors.some((e) => e.startsWith("layout[1].direction:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[2].extra:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[3].steps:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[4].steps:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[5].relative_to:")));
+  assert.ok(errors.some((e) => e.startsWith("layout[7].direction:")));
 
   assert.ok(
     getErrors("layout: { person: a }").some((e) => e.startsWith("layout:")),
@@ -829,9 +845,10 @@ persons:
   c: {}
   d: {}
 layout:
-  - { person: b, relative_to: a, dx: 2, dy: 1 }
-  - { person: c, relative_to: b, dx: 0, dy: 1 }
-  - { person: d, relative_to: a, dx: -2, dy: 0 }
+  - { person: b, relative_to: a, direction: right, steps: 2 }
+  - { person: b, relative_to: a, direction: down }
+  - { person: c, relative_to: b, direction: down }
+  - { person: d, relative_to: a, direction: left, steps: 2 }
 `);
   const layout = computeLayout(ast);
   const a = gridPosition(layout, "a");
@@ -847,30 +864,24 @@ layout:
   assert.ok(svg.includes("<svg"));
 });
 
-test("相対指定や自動配置で同じマスが競合しても人物同士は重ならない", () => {
+test("相対指定が同じマスを指しても人物同士は重ならない", () => {
   const { ast } = parseCaregram(`
 persons:
-  p1: {}
-  p2: {}
-  c1: {}
-  c2: {}
-  c3: {}
-relations:
-  - { type: married, from: [p1], to: [p2] }
-  - { type: parent, from: [p1, p2], to: [c1, c2, c3] }
+  a: {}
+  b: {}
+  c: {}
 layout:
-  - { person: c1, relative_to: p1, dx: 1, dy: 1 }
-  - { person: c2, relative_to: p1, dx: 1, dy: 1 }
-  - { person: c3, relative_to: c1, dx: 0, dy: 0 }
+  - { person: b, relative_to: a, direction: right }
+  - { person: b, relative_to: a, direction: down }
+  - { person: c, relative_to: a, direction: right }
+  - { person: c, relative_to: a, direction: down }
 `);
   const layout = computeLayout(ast);
   assertNoPersonOverlap(layout, "衝突解消");
-  // 先に指定された c1 は相対指定を維持し、競合する c2 / c3 は近傍の空きマスへ退避する
-  const p1 = gridPosition(layout, "p1");
-  const c1 = gridPosition(layout, "c1");
-  const c2 = gridPosition(layout, "c2");
-  const c3 = gridPosition(layout, "c3");
-  assert.deepEqual(c1, { col: p1.col + 1, row: p1.row + 1 });
-  assert.equal(Math.abs(c2.col - c1.col) + Math.abs(c2.row - c1.row), 1);
-  assert.equal(Math.abs(c3.col - c1.col) + Math.abs(c3.row - c1.row), 1);
+  // 先に指定された b は相対指定を維持し、競合する c は近傍の空きマスへ退避する
+  const a = gridPosition(layout, "a");
+  const b = gridPosition(layout, "b");
+  const c = gridPosition(layout, "c");
+  assert.deepEqual(b, { col: a.col + 1, row: a.row + 1 });
+  assert.equal(Math.abs(c.col - b.col) + Math.abs(c.row - b.row), 1);
 });

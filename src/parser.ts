@@ -1,5 +1,5 @@
 import { parseDocument } from "yaml";
-import { resolveLayoutConstraints } from "./layout";
+import { validateLayoutWithRelations } from "./layout";
 import { DEFAULT_HOUSEHOLD_FILL } from "./types";
 import type {
   CaregramAST,
@@ -12,6 +12,7 @@ import type {
   HouseholdKind,
   HouseholdStyle,
   LayoutConstraint,
+  LayoutDirection,
   ParseResult,
   Person,
   Relation,
@@ -74,7 +75,14 @@ const ECOMAP_KEYS = new Set([
   "note",
 ]);
 
-const LAYOUT_KEYS = new Set(["person", "relative_to", "dx", "dy"]);
+const LAYOUT_KEYS = new Set(["person", "relative_to", "direction", "steps"]);
+
+const LAYOUT_DIRECTIONS: readonly LayoutDirection[] = [
+  "up",
+  "down",
+  "left",
+  "right",
+];
 
 const RELATION_TYPES: readonly RelationType[] = [
   "married",
@@ -691,14 +699,26 @@ function parseLayout(v: Validator, value: unknown): LayoutConstraint[] {
     return layout;
   }
 
-  const seenPersons = new Set<string>();
+  const seenAxes = new Set<string>();
   value.forEach((item, index) => {
     const path = `layout[${index}]`;
     if (!isRecord(item)) {
       v.error(path, "オブジェクトで指定してください");
       return;
     }
-    v.unknownKeys(path, item, LAYOUT_KEYS);
+    if (item.dx !== undefined || item.dy !== undefined) {
+      v.error(
+        path,
+        "dx / dy は廃止されました。direction（up / down / left / right）と steps を指定してください",
+      );
+      return;
+    }
+    for (const key of Object.keys(item)) {
+      if (key === "dx" || key === "dy") continue;
+      if (!LAYOUT_KEYS.has(key)) {
+        v.error(`${path}.${key}`, "未定義の項目です");
+      }
+    }
 
     let person = "";
     if (!isNonEmptyString(item.person)) {
@@ -714,21 +734,25 @@ function parseLayout(v: Validator, value: unknown): LayoutConstraint[] {
       relativeTo = item.relative_to;
     }
 
-    let dx = 0;
-    if (item.dx !== undefined) {
-      if (isInteger(item.dx)) {
-        dx = item.dx;
-      } else {
-        v.error(`${path}.dx`, "整数で指定してください");
-      }
+    let direction: LayoutDirection | undefined;
+    if (
+      !isNonEmptyString(item.direction) ||
+      !(LAYOUT_DIRECTIONS as readonly string[]).includes(item.direction)
+    ) {
+      v.error(
+        `${path}.direction`,
+        "up / down / left / right のいずれかを指定してください",
+      );
+    } else {
+      direction = item.direction as LayoutDirection;
     }
 
-    let dy = 0;
-    if (item.dy !== undefined) {
-      if (isInteger(item.dy)) {
-        dy = item.dy;
+    let steps = 1;
+    if (item.steps !== undefined) {
+      if (isInteger(item.steps) && item.steps >= 1) {
+        steps = item.steps;
       } else {
-        v.error(`${path}.dy`, "整数で指定してください");
+        v.error(`${path}.steps`, "1 以上の整数で指定してください");
       }
     }
 
@@ -737,22 +761,35 @@ function parseLayout(v: Validator, value: unknown): LayoutConstraint[] {
       v.error(`${path}.relative_to`, "自身を基準にできません");
       return;
     }
-    if (seenPersons.has(person)) {
-      v.error(`${path}.person`, `人物 "${person}" への相対指定が重複しています`);
+    if (!direction) return;
+
+    const axis =
+      direction === "left" || direction === "right"
+        ? "horizontal"
+        : "vertical";
+    const axisKey = JSON.stringify([person, relativeTo, axis]);
+    if (seenAxes.has(axisKey)) {
+      v.error(
+        `${path}.direction`,
+        "同じ人物と基準に対して左右（または上下）の指定が重複しています",
+      );
       return;
     }
-    seenPersons.add(person);
-    layout.push({ person, relativeTo, dx, dy });
+    seenAxes.add(axisKey);
+    layout.push({ person, relativeTo, direction, steps });
   });
 
   return layout;
 }
 
 function validateLayoutConsistency(v: Validator, sections: RawSection): void {
-  const personIds = Object.keys(sections.persons);
-  const resolved = resolveLayoutConstraints(sections.layout, personIds);
-  if (resolved === null) {
-    v.error("layout", "相対指定の循環に矛盾があります");
+  const errors = validateLayoutWithRelations({
+    persons: sections.persons,
+    relations: sections.relations,
+    layout: sections.layout,
+  });
+  for (const error of errors) {
+    v.error(error.path, error.message);
   }
 }
 
