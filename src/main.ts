@@ -3,9 +3,15 @@ import { decodeCaregram, encodeCaregram } from "./encode";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
-import { buildShareUrl, DEFAULT_PNG_SCALE, parseShareFormat, type ShareFormat } from "./share";
+import {
+  buildShareUrl,
+  DEFAULT_PNG_SCALE,
+  parseShareFormat,
+  resolveShareApiUrl,
+  type ShareFormat,
+} from "./share";
 
-const SHARE_API_URL_STORAGE_KEY = "caregram.shareApiUrl";
+const SHARE_API_URL = resolveShareApiUrl(import.meta.env.VITE_VERCEL_PROJECT_NAME);
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
@@ -145,48 +151,16 @@ function setShareDialogStatus(message: string, isError = false): void {
   shareDialogStatus.classList.toggle("error", isError);
 }
 
-function loadSavedShareApiUrl(): string {
-  try {
-    const saved = window.localStorage.getItem(SHARE_API_URL_STORAGE_KEY);
-    if (saved) return saved;
-  } catch {
-    // localStorage が使えない環境は無視する
-  }
-  return import.meta.env.VITE_SHARE_API_URL ?? "";
-}
-
-function saveShareApiUrl(value: string): void {
-  try {
-    if (value) {
-      window.localStorage.setItem(SHARE_API_URL_STORAGE_KEY, value);
-    } else {
-      window.localStorage.removeItem(SHARE_API_URL_STORAGE_KEY);
-    }
-  } catch {
-    // localStorage が使えない環境は無視する
-  }
-}
-
 async function updateApiSharePreview(): Promise<void> {
   const seq = ++shareUpdateSeq;
-  const endpoint = shareApiUrlInput.value.trim();
   const format = getSelectedShareFormat();
   sharePngScaleSelect.disabled = format !== "png";
-
-  if (!endpoint) {
-    currentApiShareUrl = "";
-    shareGeneratedUrlInput.value = "";
-    btnCopyApiShare.disabled = true;
-    btnOpenApiShare.disabled = true;
-    setShareDialogStatus("共有APIのエンドポイントURLを入力してください。");
-    return;
-  }
 
   try {
     const encoded = await encodeCaregram(input.value);
     if (seq !== shareUpdateSeq) return;
     const scale = Number(sharePngScaleSelect.value) || DEFAULT_PNG_SCALE;
-    const url = buildShareUrl(endpoint, encoded, format, {
+    const url = buildShareUrl(SHARE_API_URL, encoded, format, {
       scale,
       download: shareDownloadCheckbox.checked,
       origin: window.location.origin,
@@ -206,7 +180,7 @@ async function updateApiSharePreview(): Promise<void> {
   }
 }
 
-shareApiUrlInput.value = loadSavedShareApiUrl();
+shareApiUrlInput.value = SHARE_API_URL;
 
 btnShareApi.addEventListener("click", () => {
   void updateApiSharePreview();
@@ -221,11 +195,6 @@ shareDialog.addEventListener("click", (event) => {
   if (event.target === shareDialog) {
     shareDialog.close();
   }
-});
-
-shareApiUrlInput.addEventListener("input", () => {
-  saveShareApiUrl(shareApiUrlInput.value.trim());
-  void updateApiSharePreview();
 });
 
 for (const radio of shareFormatRadios) {

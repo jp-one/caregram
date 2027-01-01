@@ -4,7 +4,7 @@
   "buildCommand": null,
   "outputDirectory": null,
   "functions": {
-    "api/share.js": {
+    "api/index.js": {
       "includeFiles": "node_modules/@expo-google-fonts/noto-sans-jp/{400Regular,600SemiBold,700Bold}/*.ttf"
     }
   }

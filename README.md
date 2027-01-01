@@ -10,7 +10,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **完全静的（GitHub Pages対応）**: サーバー送信なし。ブラウザ内のみでパース・SVG描画を行います。
 - **YAML / JSON 入力**: 標準 YAML 1.2 を主形式、JSON を副形式として、ジェノグラムとエコマップを1枚の図に描画します。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
-- **共有API（Vercel Functions）**: `/api/share?d=v1:...&format=dsl|svg|png` で DSL / SVG / PNG を返却。
+- **共有API（Vercel Functions）**: `/api?d=v1:...&format=dsl|svg|png` で DSL / SVG / PNG を返却。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
 - **帳票向け出力**: SVG / 高解像度PNG（2x）ダウンロード対応。
 

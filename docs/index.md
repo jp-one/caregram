@@ -15,7 +15,7 @@ HL7 FHIR のリソースと Caregram DSL の概念上の対応は、[FHIR 対応
 
 ## 参考資料
 
-- [Vercel への接続・デプロイ手順](vercel-deploy.md): 共有 API（`api/share.js`）を API 専用の Vercel プロジェクト（`caregram`）に接続・公開する手順
+- [Vercel への接続・デプロイ手順](vercel-deploy.md): 共有 API（`api/index.js`）を API 専用の Vercel プロジェクト（既定: `caregram`）に接続・公開する手順
 - [日本の医療・福祉分野におけるジェノグラム事例 100件](genogram-examples/index.md)
 - [ジェノグラムの書き方・事例集 参照先リンク集](genogram-examples/genogram_links.md)
 
