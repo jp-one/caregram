@@ -11,11 +11,11 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **YAML / JSON 入力**: 標準 YAML 1.2 を主形式、JSON を副形式として、ジェノグラムとエコマップを1枚の図に描画します。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
-- **帳票向け出力**: SVG / 高解像度PNG（2x）/ EMF ダウンロード対応。
+- **帳票向け出力**: SVG / 高解像度PNG（2x）ダウンロード対応。
 
 ## 使い方
 1. エディターのサンプルを参考に Caregram DSL（YAML / JSON）を入力すると、プレビューが自動更新されます。
-2. **SVG保存**、**PNG保存**、または**EMF保存**で図をダウンロードできます。
+2. **SVG保存**または**PNG保存**で図をダウンロードできます。
 3. **共有URLをコピー**で入力内容を含むURLを共有できます。共有前に個人を特定できる情報を匿名化してください。
 4. **Viewer表示**でエディターを隠して図だけを表示できます。
 

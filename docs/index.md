@@ -6,7 +6,7 @@ Caregram は、ケアマネジメント向けのジェノグラムとエコマ�
 
 - [Caregram DSL](dsl.md): YAML / JSON のデータ形式と人物・世帯・ジェノグラム関係・エコマップ関係の記法
 - [人物レイアウトの設計](layout-design.md): 人物配置の決定順序・絶対条件・具体例・実装との対応（補足資料）
-- [Caregram ツール](tools.md): エディター、描画、共有、SVG・PNG・EMF 出力
+- [Caregram ツール](tools.md): エディター、描画、共有、SVG・PNG 出力
 - [開発の経緯と設計の背景](design-background.md): 要件定義書をもとにした開発経緯と、参照する三つの知識体系
 
 HL7 FHIR のリソースと Caregram DSL の概念上の対応は、[FHIR 対応の解説書](fhir-mapping.md)を参照してください。

@@ -12,7 +12,6 @@ const btnShare = document.getElementById("btn-share") as HTMLButtonElement;
 const btnViewOnly = document.getElementById("btn-view-only") as HTMLButtonElement;
 const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
 const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
-const btnExportEmf = document.getElementById("btn-export-emf") as HTMLButtonElement;
 const params = new URLSearchParams(window.location.search);
 
 let currentSvg = "";
@@ -80,26 +79,6 @@ async function svgToPng(svg: string): Promise<string> {
   }
 }
 
-async function svgToEmf(svg: SVGSVGElement): Promise<Blob> {
-  const { EMFWriter, extractIR, renderIR } = await import("@node-projects/layout2vector");
-  const width = svg.viewBox.baseVal.width || svg.width.baseVal.value;
-  const height = svg.viewBox.baseVal.height || svg.height.baseVal.value;
-  const ir = await extractIR(svg);
-  const bytes = await renderIR(ir, new EMFWriter({ width, height }));
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return new Blob([buffer], { type: "application/octet-stream" });
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 async function loadInitialContent(): Promise<void> {
   if (params.get("view") === "only") {
     workspace.classList.add("view-only");
@@ -165,23 +144,6 @@ btnExportPng.addEventListener("click", () => {
     })
     .catch((err: unknown) => {
       setStatus(`PNG 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
-    });
-});
-
-btnExportEmf.addEventListener("click", () => {
-  if (!currentSvg) return;
-  const svg = svgContainer.querySelector("svg");
-  if (!svg) {
-    setStatus("EMF 生成エラー: 描画結果がありません", "error");
-    return;
-  }
-  void svgToEmf(svg)
-    .then((emf) => {
-      downloadBlob(emf, "caregram.emf");
-      setStatus("EMFのダウンロードを開始しました");
-    })
-    .catch((err: unknown) => {
-      setStatus(`EMF 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     });
 });
 

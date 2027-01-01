@@ -24,7 +24,6 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - Viewer 表示では DSL エディターを隠し、図のみを表示します。ボタンで編集表示に戻せます。
 - SVG 保存では現在の描画結果を SVG 形式で保存します。ジェノグラムとエコマップの両方を含みます。
 - PNG 保存では白背景の PNG を 2 倍の解像度で生成します。
-- EMF 保存では現在の描画結果を Enhanced Metafile として生成し、ダウンロードします。
 
 ## 3. 共有 URL
 
@@ -35,29 +34,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - ハッシュから DSL を復元できない場合はエラーを表示し、サンプルデータを表示します。
 - 共有 URL のハッシュには DSL の内容が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。
 
-## 4. Excel 2010 への挿入
-
-Excel 2010 は SVG の直接挿入に対応しないため、エディターの「EMF保存」ボタンで EMF をダウンロードして挿入します。次のマクロを実行し、保存したファイルを選択します。図はアクティブセルの左上に配置されます。
-
-```vb
-Sub InsertCaregramEMF()
-    Dim filePath As Variant
-
-    filePath = Application.GetOpenFilename("Enhanced Metafile (*.emf),*.emf")
-    If VarType(filePath) = vbBoolean Then Exit Sub
-
-    ActiveSheet.Shapes.AddPicture _
-        Filename:=CStr(filePath), _
-        LinkToFile:=msoFalse, _
-        SaveWithDocument:=msoTrue, _
-        Left:=ActiveCell.Left, _
-        Top:=ActiveCell.Top, _
-        Width:=-1, _
-        Height:=-1
-End Sub
-```
-
-## 5. 技術・公開
+## 4. 技術・公開
 
 - フロントエンドは TypeScript と Vite で構成し、DSL の解析には YAML 1.2 対応の `yaml` パッケージを使用します。
 - `npm test` でパーサーと描画の回帰テストを実行します。
