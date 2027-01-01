@@ -9,6 +9,7 @@ import {
   parseBooleanParam,
   parseShareFormat,
   parseShareScale,
+  resolveShareApiUrl,
 } from "../src/share";
 
 function readPngSize(buffer: Buffer): { width: number; height: number } {
@@ -41,8 +42,16 @@ test("share parameter helpers parse valid and invalid values", () => {
   assert.equal(parseBooleanParam(null), false);
 });
 
+test("resolveShareApiUrl uses caregram by default and supports custom project names", () => {
+  assert.equal(resolveShareApiUrl(), "https://caregram.vercel.app/api");
+  assert.equal(resolveShareApiUrl(""), "https://caregram.vercel.app/api");
+  assert.equal(resolveShareApiUrl("   "), "https://caregram.vercel.app/api");
+  assert.equal(resolveShareApiUrl("my-caregram"), "https://my-caregram.vercel.app/api");
+  assert.equal(resolveShareApiUrl(" custom-proj "), "https://custom-proj.vercel.app/api");
+});
+
 test("buildShareUrl builds API share URLs for dsl, svg, and png", () => {
-  const dslUrl = buildShareUrl("https://example.vercel.app/api/share#old", "#v1:abc", "dsl", {
+  const dslUrl = buildShareUrl("https://example.vercel.app/api#old", "#v1:abc", "dsl", {
     scale: 3,
     download: true,
   });
@@ -53,7 +62,7 @@ test("buildShareUrl builds API share URLs for dsl, svg, and png", () => {
   assert.equal(parsedDsl.searchParams.get("download"), "1");
   assert.equal(parsedDsl.hash, "");
 
-  const pngUrl = buildShareUrl("https://example.vercel.app/api/share", "v1:abc", "png", {
+  const pngUrl = buildShareUrl("https://example.vercel.app/api", "v1:abc", "png", {
     scale: 3,
   });
   const parsedPng = new URL(pngUrl);
@@ -61,21 +70,21 @@ test("buildShareUrl builds API share URLs for dsl, svg, and png", () => {
   assert.equal(parsedPng.searchParams.get("scale"), "3");
 
   const defaultScalePngUrl = buildShareUrl(
-    "https://example.vercel.app/api/share",
+    "https://example.vercel.app/api",
     "v1:abc",
     "png",
     { scale: 2 },
   );
   assert.equal(new URL(defaultScalePngUrl).searchParams.get("scale"), null);
 
-  const relativeUrl = buildShareUrl("/api/share", "v1:abc", "svg", {
+  const relativeUrl = buildShareUrl("/api", "v1:abc", "svg", {
     origin: "https://caregram.example.com",
   });
-  assert.equal(relativeUrl, "https://caregram.example.com/api/share?d=v1%3Aabc&format=svg");
+  assert.equal(relativeUrl, "https://caregram.example.com/api?d=v1%3Aabc&format=svg");
 
   assert.throws(() => buildShareUrl("", "v1:abc", "svg"));
-  assert.throws(() => buildShareUrl("https://example.vercel.app/api/share", "v2:abc", "svg"));
-  assert.throws(() => buildShareUrl("ftp://example.com/api/share", "v1:abc", "svg"));
+  assert.throws(() => buildShareUrl("https://example.vercel.app/api", "v2:abc", "svg"));
+  assert.throws(() => buildShareUrl("ftp://example.com/api", "v1:abc", "svg"));
 });
 
 test("decodeCaregramPayload matches browser encodeCaregram round-trip", async () => {
@@ -88,14 +97,14 @@ test("handleShareRequest returns dsl, svg, and png with proper Content-Type", as
   const encoded = await encodeCaregram(SAMPLE_DSL);
 
   const dslRes = handleShareRequest(
-    new URL(buildShareUrl("https://example.vercel.app/api/share", encoded, "dsl", { download: true })),
+    new URL(buildShareUrl("https://example.vercel.app/api", encoded, "dsl", { download: true })),
   );
   assert.equal(dslRes.status, 200);
   assert.equal(dslRes.headers["Content-Type"], "text/plain; charset=utf-8");
   assert.equal(dslRes.headers["Content-Disposition"], 'attachment; filename="caregram.yaml"');
   assert.equal(dslRes.body, SAMPLE_DSL);
 
-  const defaultSvgUrl = new URL("https://example.vercel.app/api/share");
+  const defaultSvgUrl = new URL("https://example.vercel.app/api");
   defaultSvgUrl.searchParams.set("d", encoded);
   const svgRes = handleShareRequest(defaultSvgUrl);
   assert.equal(svgRes.status, 200);
@@ -104,11 +113,11 @@ test("handleShareRequest returns dsl, svg, and png with proper Content-Type", as
   assert.equal(svgRes.headers["Cache-Control"], "private, max-age=3600");
 
   const png1xRes = handleShareRequest(
-    new URL(buildShareUrl("https://example.vercel.app/api/share", encoded, "png", { scale: 1 })),
+    new URL(buildShareUrl("https://example.vercel.app/api", encoded, "png", { scale: 1 })),
   );
   const png2xRes = handleShareRequest(
     new URL(
-      buildShareUrl("https://example.vercel.app/api/share", encoded, "png", {
+      buildShareUrl("https://example.vercel.app/api", encoded, "png", {
         scale: 2,
         download: true,
       }),
@@ -131,28 +140,28 @@ test("handleShareRequest returns dsl, svg, and png with proper Content-Type", as
 });
 
 test("handleShareRequest handles CORS, invalid methods, and error responses", async () => {
-  const optionsRes = handleShareRequest(new URL("https://example.vercel.app/api/share"), "OPTIONS");
+  const optionsRes = handleShareRequest(new URL("https://example.vercel.app/api"), "OPTIONS");
   assert.equal(optionsRes.status, 204);
   assert.equal(optionsRes.headers["Access-Control-Allow-Origin"], "*");
 
-  const postRes = handleShareRequest(new URL("https://example.vercel.app/api/share"), "POST");
+  const postRes = handleShareRequest(new URL("https://example.vercel.app/api"), "POST");
   assert.equal(postRes.status, 405);
 
-  const missingD = handleShareRequest(new URL("https://example.vercel.app/api/share?format=svg"));
+  const missingD = handleShareRequest(new URL("https://example.vercel.app/api?format=svg"));
   assert.equal(missingD.status, 400);
 
   const invalidFormat = handleShareRequest(
-    new URL("https://example.vercel.app/api/share?d=v1:abc&format=pdf"),
+    new URL("https://example.vercel.app/api?d=v1:abc&format=pdf"),
   );
   assert.equal(invalidFormat.status, 400);
 
   const invalidScale = handleShareRequest(
-    new URL("https://example.vercel.app/api/share?d=v1:abc&format=png&scale=10"),
+    new URL("https://example.vercel.app/api?d=v1:abc&format=png&scale=10"),
   );
   assert.equal(invalidScale.status, 400);
 
   const invalidPayload = handleShareRequest(
-    new URL("https://example.vercel.app/api/share?d=v1:not-valid-deflate&format=svg"),
+    new URL("https://example.vercel.app/api?d=v1:not-valid-deflate&format=svg"),
   );
   assert.equal(invalidPayload.status, 400);
 
@@ -160,13 +169,13 @@ test("handleShareRequest handles CORS, invalid methods, and error responses", as
   const encodedInvalidDsl = await encodeCaregram(invalidDsl);
 
   const rawDslRes = handleShareRequest(
-    new URL(buildShareUrl("https://example.vercel.app/api/share", encodedInvalidDsl, "dsl")),
+    new URL(buildShareUrl("https://example.vercel.app/api", encodedInvalidDsl, "dsl")),
   );
   assert.equal(rawDslRes.status, 200);
   assert.equal(rawDslRes.body, invalidDsl);
 
   const badSvgRes = handleShareRequest(
-    new URL(buildShareUrl("https://example.vercel.app/api/share", encodedInvalidDsl, "svg")),
+    new URL(buildShareUrl("https://example.vercel.app/api", encodedInvalidDsl, "svg")),
   );
   assert.equal(badSvgRes.status, 400);
   assert.equal(badSvgRes.headers["Cache-Control"], "no-store");
@@ -174,7 +183,7 @@ test("handleShareRequest handles CORS, invalid methods, and error responses", as
   assert.ok(Array.isArray(errorJson.details) && errorJson.details.length > 0);
 });
 
-test("bundled api/share.js loads in native Node.js ESM without missing imports", async () => {
+test("bundled api/index.js loads in native Node.js ESM without missing imports", async () => {
   const encoded = await encodeCaregram(SAMPLE_DSL);
   const output = execFileSync(
     process.execPath,
@@ -182,8 +191,8 @@ test("bundled api/share.js loads in native Node.js ESM without missing imports",
       "--input-type=module",
       "-e",
       [
-        'import { handleShareRequest } from "./api/share.js";',
-        `const url = new URL("https://caregram.vercel.app/api/share");`,
+        'import { handleShareRequest } from "./api/index.js";',
+        `const url = new URL("https://caregram.vercel.app/api");`,
         `url.searchParams.set("d", ${JSON.stringify(encoded)});`,
         'url.searchParams.set("format", "svg");',
         "const res = handleShareRequest(url);",

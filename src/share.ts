@@ -1,10 +1,16 @@
 export type ShareFormat = "dsl" | "svg" | "png";
 
+export const DEFAULT_VERCEL_PROJECT_NAME = "caregram";
 export const SHARE_FORMATS: readonly ShareFormat[] = ["dsl", "svg", "png"];
 export const DEFAULT_SHARE_FORMAT: ShareFormat = "svg";
 export const DEFAULT_PNG_SCALE = 2;
 export const MIN_PNG_SCALE = 1;
 export const MAX_PNG_SCALE = 4;
+
+export function resolveShareApiUrl(projectName?: string | null): string {
+  const normalized = projectName?.trim() || DEFAULT_VERCEL_PROJECT_NAME;
+  return `https://${normalized}.vercel.app/api`;
+}
 
 export interface BuildShareUrlOptions {
   scale?: number;

@@ -34,7 +34,7 @@
 
 | 項目 | ルール |
 | --- | --- |
-| 1 マス | 最大 1 人。描画では 1 マス = 170px の正方形 |
+| 1 マス | 最大 1 人。描画では正方形とし、`meta.grid` で `narrow`（狭い・120px、既定）/ `wide`（広い・180px）から選択する |
 | 余白 | 図の余白は縦横とも 95px |
 | 行 | 世代を表す。親子では親行 < 子行 |
 | 列 | 同世代の左右の並び。内部計算では **0.5 マス単位**（`col2 = 列 × 2` の整数）で扱う |
@@ -206,8 +206,8 @@ layout:
 | `layout` のベクトル化 | `src/layout.ts` の `getLayoutVectors` | `direction` / `steps` を `dx` / `dy` に変換し、同じ人物と基準の左右・上下を 1 つの斜めベクトルへ合成。エラー報告用に対応する入力行の index を保持 |
 | 制約の連立 | `src/layout.ts` の `solveConstraints` | H の辺を先に追加し、`layout` を順に追加。H と矛盾する `layout` はスキップしてパス付きエラーを記録 |
 | 検証 | `src/layout.ts` の `validateLayoutWithRelations` | パーサーから呼び、H 矛盾・親子逆転・純粋な循環矛盾を返す |
-| 構文検証 | `src/parser.ts` の `parseLayout` | `direction` / `steps` を検証し、廃止された `dx` / `dy` や同軸の重複をパス付きエラーにする |
-| 配置と重なり回避 | `src/layout.ts` の `computeLayout` | 剛体単位を目標位置へ置き、重なり時は `fitsFinal` が同一行 1 マス間隔と親子の上下を検査して候補を採択 |
+| 構文検証 | `src/parser.ts` の `parseMeta` / `parseLayout` | `meta.grid` の値（`narrow` / `wide`）や `layout` の `direction` / `steps` を検証し、廃止された `dx` / `dy` や同軸の重複をパス付きエラーにする |
+| 配置と重なり回避 | `src/layout.ts` の `computeLayout` / `GRID_CELL_SIZES` | `meta.grid` に応じたマス寸法（120px / 180px）で剛体単位を目標位置へ置き、重なり時は `fitsFinal` が同一行 1 マス間隔と親子の上下を検査して候補を採択 |
 | 親子線の描画 | `src/renderer.ts` の `renderRelations` | 子が親の中央からずれた場合も水平接続線を描画する |
 | パーサー連携 | `src/parser.ts` の `validateLayoutConsistency` | `validateLayoutWithRelations` の結果を `layout[i]` / `layout` パス付きで報告 |
 
@@ -234,7 +234,8 @@ layout:
 - 兄弟クラスタが `type: parent` の `to` 配列順に並び、子の配偶者クラスタを保つこと
 - `layout` の `direction` / `steps` が 0.5 マス目標のグループでも維持されること
 - 斜め移動を左右と上下の 2 件で指定でき、方向・`steps`・重複・廃止された `dx` / `dy` がパス付きエラーになること
-- 正方形マス（170px）と縦横同一余白（95px）
+- 正方形マス（`meta.grid`: `narrow` 120px〔既定〕 / `wide` 180px）と縦横同一余白（95px）
+- `meta.grid` の未対応値が `meta.grid:` パス付きエラーになること
 - `layout` を指定しても配偶者と兄弟の横並びが保たれること（例 A）
 - いとこを別の行へ移動できること（例 B）
 - 配偶者・兄弟・親子の H と矛盾する `layout` がパス付きエラーになること（例 C、連鎖を含む）

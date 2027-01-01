@@ -9,7 +9,10 @@ import { Resvg } from "@resvg/resvg-js";
 import { parseDocument } from "yaml";
 
 // src/layout.ts
-var CELL_SIZE = 170;
+var GRID_CELL_SIZES = {
+  narrow: 120,
+  wide: 180
+};
 var MARGIN = 95;
 var EXTRA_PADDING = 120;
 var COL2_PER_CELL = 2;
@@ -714,8 +717,9 @@ function computeLayout(ast) {
   const maxUsedCol2 = Math.max(...usedCols2);
   const minUsedRow = Math.min(...usedRows);
   const maxUsedRow = Math.max(...usedRows);
-  const spanX = (maxUsedCol2 - minUsedCol2) / 2 * CELL_SIZE;
-  const spanY = (maxUsedRow - minUsedRow) * CELL_SIZE;
+  const cellSize = GRID_CELL_SIZES[ast.gridSize] ?? GRID_CELL_SIZES.narrow;
+  const spanX = (maxUsedCol2 - minUsedCol2) / 2 * cellSize;
+  const spanY = (maxUsedRow - minUsedRow) * cellSize;
   const size = Math.max(
     640,
     MARGIN * 2 + EXTRA_PADDING + Math.max(spanX, spanY)
@@ -728,8 +732,8 @@ function computeLayout(ast) {
   for (const id of ids) {
     nodes[id] = {
       id,
-      x: offsetX + (gridPos[id].col2 - minUsedCol2) / 2 * CELL_SIZE,
-      y: offsetY + (gridPos[id].row - minUsedRow) * CELL_SIZE,
+      x: offsetX + (gridPos[id].col2 - minUsedCol2) / 2 * cellSize,
+      y: offsetY + (gridPos[id].row - minUsedRow) * cellSize,
       gen: gridPos[id].row - minUsedRow
     };
   }
@@ -811,6 +815,7 @@ var LAYOUT_DIRECTIONS = [
   "left",
   "right"
 ];
+var GRID_SIZES = ["narrow", "wide"];
 var RELATION_TYPES = [
   "married",
   "divorced",
@@ -910,6 +915,7 @@ function parseCaregram(input) {
   const sections = {
     meta: parsedMeta.meta,
     showMeta: parsedMeta.showMeta,
+    gridSize: parsedMeta.gridSize,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -926,6 +932,7 @@ function parseCaregram(input) {
     version: 1,
     meta: sections.meta,
     showMeta: sections.showMeta,
+    gridSize: sections.gridSize,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -937,10 +944,11 @@ function parseCaregram(input) {
 function parseMeta(v, value) {
   const meta = {};
   let showMeta = true;
-  if (value === void 0) return { meta, showMeta };
+  let gridSize = "narrow";
+  if (value === void 0) return { meta, showMeta, gridSize };
   if (!isRecord(value)) {
     v.error("meta", "\u30AA\u30D6\u30B8\u30A7\u30AF\u30C8\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
-    return { meta, showMeta };
+    return { meta, showMeta, gridSize };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
@@ -951,13 +959,25 @@ function parseMeta(v, value) {
       showMeta = item;
       continue;
     }
+    if (key === "grid") {
+      if (typeof item === "string" && GRID_SIZES.includes(item)) {
+        gridSize = item;
+        meta[key] = item;
+      } else {
+        v.error(
+          "meta.grid",
+          `${quoteList(GRID_SIZES)} \u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044`
+        );
+      }
+      continue;
+    }
     if (typeof item !== "string") {
       v.error(`meta.${key}`, "\u6587\u5B57\u5217\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
       continue;
     }
     meta[key] = item;
   }
-  return { meta, showMeta };
+  return { meta, showMeta, gridSize };
 }
 function parsePersons(v, value) {
   const persons = {};
@@ -1449,7 +1469,7 @@ function validateReferences(v, sections) {
 
 // src/geometry.ts
 var HOUSEHOLD_ENVELOPE_RADIUS = 42;
-var HOUSEHOLD_OPENING_RADIUS = 50;
+var HOUSEHOLD_OPENING_RADIUS = 30;
 var HOUSEHOLD_EXCLUDE_RADIUS = 66;
 var HOUSEHOLD_TEXT_MARGIN = 6;
 var HOUSEHOLD_EDGE_BULGE_MAX = 28;

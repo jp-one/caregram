@@ -56,9 +56,9 @@ export interface EcomapRouteOptions {
 
 // The outline is built by morphological opening: erode the member envelope,
 // then dilate it. Convex corners inherit HOUSEHOLD_OPENING_RADIUS, leaving a
-// margin above the 44px minimum curve radius after smoothing and spline output.
+// margin above the 24px minimum curve radius after smoothing and spline output.
 const HOUSEHOLD_ENVELOPE_RADIUS = 42;
-const HOUSEHOLD_OPENING_RADIUS = 50;
+const HOUSEHOLD_OPENING_RADIUS = 30;
 const HOUSEHOLD_EXCLUDE_RADIUS = 66;
 const HOUSEHOLD_TEXT_MARGIN = 6;
 const HOUSEHOLD_EDGE_BULGE_MAX = 28;
