@@ -4,6 +4,13 @@ import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
+import {
+  clearLocalState,
+  loadLocalState,
+  type LocalState,
+  saveStoredDsl,
+  saveStoredEditorSize,
+} from "./storage";
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
@@ -13,7 +20,9 @@ const paneResizer = document.getElementById("pane-resizer") as HTMLDivElement;
 const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
 const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
 const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
+const btnReset = document.getElementById("btn-reset") as HTMLButtonElement;
 const params = new URLSearchParams(window.location.search);
+const isViewOnly = params.get("view") === "only";
 
 const DEFAULT_EDITOR_SIZE = 42;
 const MIN_EDITOR_PX_HORIZONTAL = 180;
@@ -28,6 +37,9 @@ let currentDsl = "";
 let currentCaseId: string | undefined;
 let editorSizePercent = DEFAULT_EDITOR_SIZE;
 let activeResizePointerId: number | null = null;
+let resizeStartPercent: number | null = null;
+let hasUserEditedDsl = false;
+let hasUserResizedPane = false;
 
 function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.textContent = message;
@@ -36,13 +48,17 @@ function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.classList.toggle("warn", kind === "warn");
 }
 
-function render(): void {
+function render(options?: { persist?: boolean }): void {
+  const persist = options?.persist ?? true;
   try {
     const { ast, warnings } = parseCaregram(input.value);
     currentSvg = renderCaregramSVG(ast);
     currentDsl = input.value;
     currentCaseId = ast.meta.case_id;
     svgContainer.innerHTML = currentSvg;
+    if (persist && !isViewOnly) {
+      void saveStoredDsl(currentDsl);
+    }
     const count = Object.keys(ast.persons).length;
     let message = `描画完了: ${count}名 / 世帯 ${ast.households.length} / 関係 ${ast.relations.length} / エコマップ ${ast.ecomaps.length}`;
     if (warnings.length > 0) {
@@ -95,28 +111,48 @@ async function svgToPng(svg: string): Promise<string> {
 }
 
 async function loadInitialContent(): Promise<void> {
-  if (params.get("view") === "only") {
+  if (isViewOnly) {
     workspace.classList.add("view-only");
+    btnReset.hidden = true;
   }
+
+  const savedStatePromise: Promise<LocalState> = isViewOnly ? Promise.resolve({}) : loadLocalState();
 
   if (window.location.hash.startsWith("#v1:")) {
     try {
-      input.value = await decodeCaregram(window.location.hash);
-      render();
-      setStatus("URLハッシュから復元しました");
+      const [decoded, savedState] = await Promise.all([
+        decodeCaregram(window.location.hash),
+        savedStatePromise,
+      ]);
+      if (!hasUserResizedPane && savedState.editorSizePercent !== undefined) {
+        setEditorSize(savedState.editorSizePercent);
+      }
+      if (!hasUserEditedDsl) {
+        input.value = decoded;
+        render({ persist: false });
+        setStatus("URLハッシュから復元しました");
+      }
       return;
     } catch (err) {
       setStatus(`URL復元エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     }
   }
-  input.value = SAMPLE_DSL;
-  render();
+
+  const savedState = await savedStatePromise;
+  if (!hasUserResizedPane && savedState.editorSizePercent !== undefined) {
+    setEditorSize(savedState.editorSizePercent);
+  }
+  if (!hasUserEditedDsl) {
+    input.value = savedState.dsl ?? SAMPLE_DSL;
+    render({ persist: false });
+  }
 }
 
 let timer: number | undefined;
 input.addEventListener("input", () => {
+  hasUserEditedDsl = true;
   window.clearTimeout(timer);
-  timer = window.setTimeout(render, 120);
+  timer = window.setTimeout(() => render(), 120);
 });
 
 function buildStaticShareUrl(hash: string): string {
@@ -168,6 +204,28 @@ btnExportMht.addEventListener("click", async () => {
   }
 });
 
+btnReset.addEventListener("click", async () => {
+  if (isViewOnly) return;
+  if (!window.confirm("保存されているDSLと区切り位置を初期状態に戻しますか？")) {
+    return;
+  }
+  window.clearTimeout(timer);
+  hasUserEditedDsl = true;
+  hasUserResizedPane = true;
+  const cleared = await clearLocalState();
+  if (window.location.hash.startsWith("#v1:")) {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
+  setEditorSize(DEFAULT_EDITOR_SIZE);
+  input.value = SAMPLE_DSL;
+  render({ persist: false });
+  if (cleared) {
+    setStatus("DSLと区切り位置を初期化しました");
+  } else {
+    setStatus("表示を初期化しました（ローカルデータベースの削除に失敗しました）", "warn");
+  }
+});
+
 function getEditorPercentBounds(): { minPercent: number; maxPercent: number } {
   const rect = workspace.getBoundingClientRect();
   const isStacked = stackedMediaQuery.matches;
@@ -207,11 +265,18 @@ function stopPaneResize(pointerId?: number): void {
   }
   paneResizer.classList.remove("is-dragging");
   document.body.classList.remove("resizing", "resizing-col", "resizing-row");
+  const changed = resizeStartPercent !== null && editorSizePercent !== resizeStartPercent;
+  resizeStartPercent = null;
+  if (changed && !isViewOnly) {
+    void saveStoredEditorSize(editorSizePercent);
+  }
 }
 
 paneResizer.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   event.preventDefault();
+  hasUserResizedPane = true;
+  resizeStartPercent = editorSizePercent;
   activeResizePointerId = event.pointerId;
   paneResizer.setPointerCapture(event.pointerId);
   paneResizer.classList.add("is-dragging");
@@ -241,7 +306,11 @@ paneResizer.addEventListener("pointercancel", (event) => {
 });
 
 paneResizer.addEventListener("dblclick", () => {
+  hasUserResizedPane = true;
   setEditorSize(DEFAULT_EDITOR_SIZE);
+  if (!isViewOnly) {
+    void saveStoredEditorSize(editorSizePercent);
+  }
 });
 
 paneResizer.addEventListener("keydown", (event) => {
@@ -249,6 +318,8 @@ paneResizer.addEventListener("keydown", (event) => {
   const step = event.shiftKey ? SPLIT_KEY_LARGE_STEP : SPLIT_KEY_STEP;
   const decreaseKey = isStacked ? "ArrowUp" : "ArrowLeft";
   const increaseKey = isStacked ? "ArrowDown" : "ArrowRight";
+  const prevPercent = editorSizePercent;
+  let handled = true;
 
   if (event.key === decreaseKey) {
     event.preventDefault();
@@ -262,6 +333,15 @@ paneResizer.addEventListener("keydown", (event) => {
   } else if (event.key === "End") {
     event.preventDefault();
     setEditorSize(getEditorPercentBounds().maxPercent);
+  } else {
+    handled = false;
+  }
+
+  if (handled) {
+    hasUserResizedPane = true;
+    if (editorSizePercent !== prevPercent && !isViewOnly) {
+      void saveStoredEditorSize(editorSizePercent);
+    }
   }
 });
 

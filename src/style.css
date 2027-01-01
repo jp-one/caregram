@@ -96,6 +96,12 @@ button:hover {
   background: #f3f4f6;
 }
 
+.btn-reset:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: #ffebe9;
+}
+
 .workspace {
   --editor-size: 42%;
   flex: 1;
