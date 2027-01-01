@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": null,
   "functions": {
-    "api/share.ts": {
+    "api/share.js": {
       "includeFiles": "node_modules/@expo-google-fonts/noto-sans-jp/{400Regular,600SemiBold,700Bold}/*.ttf"
     }
   }
