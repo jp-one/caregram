@@ -1,5 +1,6 @@
 import type {
   CaregramAST,
+  GridSize,
   Household,
   LayoutConstraint,
   RelationType,
@@ -27,8 +28,12 @@ export interface LayoutResult {
   households: HouseholdBox[];
 }
 
-// 1 マスは正方形。余白も縦横で同じ値を使う。
-const CELL_SIZE = 170;
+// 1 マスは正方形。meta.grid で narrow / wide を選択できる。
+export const GRID_CELL_SIZES: Record<GridSize, number> = {
+  narrow: 120,
+  wide: 180,
+};
+// 余白は縦横で同じ値を使う。
 const MARGIN = 95;
 const EXTRA_PADDING = 120;
 // 列座標は 0.5 マス単位で扱うため、内部では 2 倍した整数（col2）を使う。
@@ -1059,8 +1064,9 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   const minUsedRow = Math.min(...usedRows);
   const maxUsedRow = Math.max(...usedRows);
 
-  const spanX = ((maxUsedCol2 - minUsedCol2) / 2) * CELL_SIZE;
-  const spanY = (maxUsedRow - minUsedRow) * CELL_SIZE;
+  const cellSize = GRID_CELL_SIZES[ast.gridSize] ?? GRID_CELL_SIZES.narrow;
+  const spanX = ((maxUsedCol2 - minUsedCol2) / 2) * cellSize;
+  const spanY = (maxUsedRow - minUsedRow) * cellSize;
   const size = Math.max(
     640,
     MARGIN * 2 + EXTRA_PADDING + Math.max(spanX, spanY),
@@ -1076,8 +1082,8 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
       id,
       x:
         offsetX +
-        ((gridPos[id].col2 - minUsedCol2) / 2) * CELL_SIZE,
-      y: offsetY + (gridPos[id].row - minUsedRow) * CELL_SIZE,
+        ((gridPos[id].col2 - minUsedCol2) / 2) * cellSize,
+      y: offsetY + (gridPos[id].row - minUsedRow) * cellSize,
       gen: gridPos[id].row - minUsedRow,
     };
   }

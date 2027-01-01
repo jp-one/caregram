@@ -950,7 +950,7 @@ test("世帯枠は members の label や dist などの補足情報も枠内に�
       for (const loop of loops) {
         const radius = minimumCurveRadius(loop);
         assert.ok(
-          radius >= 44,
+          radius >= 24,
           `${household.id}: 曲線のアールが小さすぎます (${radius.toFixed(2)}px)`,
         );
       }
@@ -1189,7 +1189,7 @@ test("世帯の囲みはメンバー間の辺も直線にならず曲線にな�
   );
 });
 
-test("世帯の囲みを描く曲線のアールは44pxより小さくならない", () => {
+test("世帯の囲みを描く曲線のアールは24pxより小さくならない", () => {
   const { ast } = parseCaregram(SAMPLE_DSL);
   const layout = computeLayout(ast);
   const cases: Array<{ label: string; members: Point[]; others: Point[] }> =
@@ -1243,7 +1243,7 @@ test("世帯の囲みを描く曲線のアールは44pxより小さくならな�
     for (const loop of loops) {
       const radius = minimumCurveRadius(loop);
       assert.ok(
-        radius >= 44,
+        radius >= 24,
         `${label}: 曲線のアールが小さすぎます (最小半径: ${radius.toFixed(2)}px)`,
       );
     }
@@ -1487,8 +1487,8 @@ test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {
   assert.equal(restored, SAMPLE_DSL);
 });
 
-const GRID_STEP_X = 170;
-const GRID_STEP_Y = 170;
+const GRID_STEP_X = 120;
+const GRID_STEP_Y = 120;
 
 function gridPosition(layout: LayoutResult, id: string): { col: number; row: number } {
   const xs = Object.values(layout.nodes).map((n) => n.x);

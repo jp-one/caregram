@@ -8,6 +8,7 @@ import type {
   EcomapDirection,
   EcomapIntensity,
   EcomapLine,
+  GridSize,
   Household,
   HouseholdKind,
   HouseholdStyle,
@@ -83,6 +84,8 @@ const LAYOUT_DIRECTIONS: readonly LayoutDirection[] = [
   "left",
   "right",
 ];
+
+const GRID_SIZES: readonly GridSize[] = ["narrow", "wide"];
 
 const RELATION_TYPES: readonly RelationType[] = [
   "married",
@@ -173,6 +176,7 @@ class Validator {
 interface RawSection {
   meta: Record<string, string>;
   showMeta: boolean;
+  gridSize: GridSize;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];
@@ -220,6 +224,7 @@ export function parseCaregram(input: string): ParseResult {
   const sections: RawSection = {
     meta: parsedMeta.meta,
     showMeta: parsedMeta.showMeta,
+    gridSize: parsedMeta.gridSize,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -239,6 +244,7 @@ export function parseCaregram(input: string): ParseResult {
     version: 1,
     meta: sections.meta,
     showMeta: sections.showMeta,
+    gridSize: sections.gridSize,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -252,13 +258,14 @@ export function parseCaregram(input: string): ParseResult {
 function parseMeta(
   v: Validator,
   value: unknown,
-): { meta: Record<string, string>; showMeta: boolean } {
+): { meta: Record<string, string>; showMeta: boolean; gridSize: GridSize } {
   const meta: Record<string, string> = {};
   let showMeta = true;
-  if (value === undefined) return { meta, showMeta };
+  let gridSize: GridSize = "narrow";
+  if (value === undefined) return { meta, showMeta, gridSize };
   if (!isRecord(value)) {
     v.error("meta", "オブジェクトで指定してください");
-    return { meta, showMeta };
+    return { meta, showMeta, gridSize };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
@@ -269,13 +276,25 @@ function parseMeta(
       showMeta = item;
       continue;
     }
+    if (key === "grid") {
+      if (typeof item === "string" && GRID_SIZES.includes(item as GridSize)) {
+        gridSize = item as GridSize;
+        meta[key] = item;
+      } else {
+        v.error(
+          "meta.grid",
+          `${quoteList(GRID_SIZES)} のいずれかを指定してください`,
+        );
+      }
+      continue;
+    }
     if (typeof item !== "string") {
       v.error(`meta.${key}`, "文字列で指定してください");
       continue;
     }
     meta[key] = item;
   }
-  return { meta, showMeta };
+  return { meta, showMeta, gridSize };
 }
 
 function parsePersons(
