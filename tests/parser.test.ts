@@ -544,8 +544,8 @@ test("エコマップは常に曲線で描画され、人物記号と関係直�
         ),
       );
       assert.ok(
-        minimum > 27,
-        `${ecomap.from}->${ecomap.to} が人物 ${id} に重なっています`,
+        minimum > 38,
+        `${ecomap.from}->${ecomap.to} が人物 ${id} に近すぎます (${minimum})`,
       );
     }
 
@@ -609,6 +609,97 @@ test("エコマップは常に曲線で描画され、人物記号と関係直�
   }
 });
 
+test("エコマップは人物の補足情報を可能な限り避ける", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const svg = renderCaregramSVG(ast);
+  const curves = extractEcomapCurves(svg);
+  const personTexts = new Set<string>();
+  for (const person of Object.values(ast.persons)) {
+    if (
+      person.label.trim() !== "" &&
+      !(person.kinship && person.label === person.kinship)
+    ) {
+      personTexts.add(person.label);
+    }
+    const parts: string[] = [];
+    if (person.deceased && person.diedAge !== undefined) {
+      parts.push(`享年${person.diedAge}`);
+    } else if (!person.deceased && person.age !== undefined) {
+      parts.push(`${person.age}歳`);
+    }
+    for (const role of person.roles) {
+      if (/^KP(\d+)?$/.test(role)) continue;
+      parts.push(role === "care_main" ? "主" : role === "care_sub" ? "副" : role);
+    }
+    if (person.condition) parts.push(person.condition);
+    if (person.residence) parts.push(person.residence);
+    if (person.dist) parts.push(person.dist);
+    if (parts.length > 0) personTexts.add(parts.join(" / "));
+  }
+
+  const boxes: Array<{ text: string; minX: number; maxX: number; minY: number; maxY: number }> = [];
+  for (const match of svg.matchAll(
+    /<text x="([\d.-]+)" y="([\d.-]+)" text-anchor="middle" font-size="([\d.]+)"[^>]*>([^<]+)<\/text>/g,
+  )) {
+    const text = match[4].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    if (!personTexts.has(text)) continue;
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    const size = Number(match[3]);
+    const width = [...text].length * size;
+    boxes.push({
+      text,
+      minX: x - width / 2,
+      maxX: x + width / 2,
+      minY: y - size,
+      maxY: y + size * 0.3,
+    });
+  }
+  assert.ok(boxes.length >= Object.keys(ast.persons).length);
+
+  const segmentRectOverlap = (
+    a: Point,
+    b: Point,
+    rect: { minX: number; maxX: number; minY: number; maxY: number },
+  ): number => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    let t0 = 0;
+    let t1 = 1;
+    const clip = (p: number, q: number): boolean => {
+      if (Math.abs(p) < 1e-9) return q >= 0;
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+      return true;
+    };
+    if (!clip(-dx, a.x - rect.minX)) return 0;
+    if (!clip(dx, rect.maxX - a.x)) return 0;
+    if (!clip(-dy, a.y - rect.minY)) return 0;
+    if (!clip(dy, rect.maxY - a.y)) return 0;
+    return t1 >= t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+  };
+
+  curves.forEach((curve, index) => {
+    const samples = sampleSvgPath(curve.d);
+    for (const box of boxes) {
+      let overlap = 0;
+      for (let i = 0; i < samples.length - 1; i += 1) {
+        overlap += segmentRectOverlap(samples[i], samples[i + 1], box);
+      }
+      assert.ok(
+        overlap < 1,
+        `${ast.ecomaps[index].from}->${ast.ecomaps[index].to} が補足情報「${box.text}」と重なっています (${overlap})`,
+      );
+    }
+  });
+});
+
 test("エコマップの端点は人物中心方向に沿い、曲線は全体中心から外向きに弧を描く", () => {
   const { ast } = parseCaregram(SAMPLE_DSL);
   const layout = computeLayout(ast);
@@ -659,6 +750,56 @@ test("エコマップの端点は人物中心方向に沿い、曲線は全体�
         `${ecomap.from}->${ecomap.to} が全体中心と反対側に弧を描いていません`,
       );
     }
+  });
+});
+
+test("エコマップの note は from 側の 1/3、to_from では to 側の 1/3 に配置する", () => {
+  const { ast } = parseCaregram(`
+version: 1
+persons:
+  a: { sex: F }
+  b: { sex: M }
+relations:
+  - { type: married, from: [a], to: [b] }
+ecomaps:
+  - { from: a, to: b, line: normal, direction: none, note: "none-note" }
+  - { from: a, to: b, line: normal, direction: from_to, note: "from-to-note" }
+  - { from: a, to: b, line: normal, direction: to_from, note: "to-from-note" }
+  - { from: a, to: b, line: normal, direction: both, note: "both-note" }
+`);
+  const svg = renderCaregramSVG(ast);
+  const curves = extractEcomapCurves(svg);
+  assert.equal(curves.length, ast.ecomaps.length);
+
+  ast.ecomaps.forEach((ecomap, index) => {
+    const { p0, c1, c2, p3 } = parseCubicEndpoints(curves[index].d);
+    const t = ecomap.direction === "to_from" ? 2 / 3 : 1 / 3;
+    const mt = 1 - t;
+    const expected = {
+      x:
+        mt ** 3 * p0.x +
+        3 * mt * mt * t * c1.x +
+        3 * mt * t * t * c2.x +
+        t ** 3 * p3.x,
+      y:
+        mt ** 3 * p0.y +
+        3 * mt * mt * t * c1.y +
+        3 * mt * t * t * c2.y +
+        t ** 3 * p3.y,
+    };
+    const match = new RegExp(
+      `<text x="([\\d.-]+)" y="([\\d.-]+)"[^>]*>${ecomap.note}</text>`,
+    ).exec(svg);
+    assert.ok(match, `${ecomap.note} のラベルが見つかりません`);
+    const actual = { x: Number(match[1]), y: Number(match[2]) };
+    assert.ok(
+      Math.abs(actual.x - expected.x) <= 0.2,
+      `${ecomap.note}: x が期待位置と異なります (${actual.x} != ${expected.x})`,
+    );
+    assert.ok(
+      Math.abs(actual.y - (expected.y + 3.5)) <= 0.2,
+      `${ecomap.note}: y が期待位置と異なります (${actual.y} != ${expected.y + 3.5})`,
+    );
   });
 });
 

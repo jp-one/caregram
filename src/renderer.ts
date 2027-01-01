@@ -9,12 +9,16 @@ import { computeLayout, type LayoutResult, type NodePos } from "./layout";
 import {
   buildHouseholdOutline,
   catmullRomPath,
+  cubicPoint,
   routeEcomapCurve,
   type Point,
+  type Rect,
   type RelationSegment,
 } from "./geometry";
 
+const PERSON_RADIUS = 22;
 const PERSON_ENDPOINT_RADIUS = 28;
+const PERSON_SYMBOL_CLEARANCE = 12;
 const LEGEND_HEIGHT = 118;
 
 function esc(value: string): string {
@@ -74,20 +78,89 @@ const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   abuse: { width: 2, dash: "" },
 };
 
-function ecomapNoteLabel(note: string, mid: Point): string {
+function ecomapNoteLabel(note: string, point: Point): string {
   const width = Math.max(24, [...note].length * 11 + 10);
   const height = 16;
   return [
     `<g>`,
-    `<rect x="${f(mid.x - width / 2)}" y="${f(mid.y - height / 2)}" width="${f(width)}" height="${f(height)}" rx="3" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de" stroke-width="0.6" />`,
-    `<text x="${f(mid.x)}" y="${f(mid.y + 3.5)}" text-anchor="middle" font-size="10.5" fill="#57606a">${esc(note)}</text>`,
+    `<rect x="${f(point.x - width / 2)}" y="${f(point.y - height / 2)}" width="${f(width)}" height="${f(height)}" rx="3" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de" stroke-width="0.6" />`,
+    `<text x="${f(point.x)}" y="${f(point.y + 3.5)}" text-anchor="middle" font-size="10.5" fill="#57606a">${esc(note)}</text>`,
     `</g>`,
   ].join("");
 }
 
+function showsPersonLabel(person: Person): boolean {
+  return (
+    person.label.trim() !== "" &&
+    !(person.kinship && person.label === person.kinship)
+  );
+}
+
+function personSubInfo(person: Person): string {
+  const subParts: string[] = [];
+  if (person.deceased) {
+    if (person.diedAge !== undefined) subParts.push(`享年${person.diedAge}`);
+  } else if (person.age !== undefined) {
+    subParts.push(`${person.age}歳`);
+  }
+  for (const role of person.roles) {
+    if (/^KP(\d+)?$/.test(role)) continue;
+    subParts.push(roleLabel(role));
+  }
+  if (person.condition) subParts.push(person.condition);
+  if (person.residence) subParts.push(person.residence);
+  if (person.dist) subParts.push(person.dist);
+  return subParts.join(" / ");
+}
+
+function estimateTextWidth(text: string, fontSize: number): number {
+  // Keep the obstacle box slightly generous: exact glyph widths depend on the
+  // viewer's fonts, and underestimating would let a curve cross the caption.
+  return [...text].length * fontSize;
+}
+
+function centeredTextRect(
+  text: string,
+  x: number,
+  baselineY: number,
+  fontSize: number,
+  padding = 5,
+): Rect {
+  const width = estimateTextWidth(text, fontSize) + padding * 2;
+  return {
+    minX: x - width / 2,
+    maxX: x + width / 2,
+    minY: baselineY - fontSize - padding,
+    maxY: baselineY + fontSize * 0.3 + padding,
+  };
+}
+
+function personSupplementaryAreas(person: Person, pos: NodePos): Rect[] {
+  const areas: Rect[] = [];
+  const r = PERSON_RADIUS;
+  const keyMark = keyPersonMark(person.roles);
+  if (keyMark) {
+    areas.push(
+      centeredTextRect(keyMark, pos.x + r + 8, pos.y - r - 2, 14),
+    );
+  }
+  const showLabel = showsPersonLabel(person);
+  if (showLabel) {
+    areas.push(
+      centeredTextRect(person.label, pos.x, pos.y + r + 18, 12),
+    );
+  }
+  const subInfo = personSubInfo(person);
+  if (subInfo) {
+    const baseY = pos.y + r + (showLabel ? 33 : 18);
+    areas.push(centeredTextRect(subInfo, pos.x, baseY, 10.5));
+  }
+  return areas;
+}
+
 function renderPerson(person: Person, pos: NodePos): string[] {
   const parts: string[] = [];
-  const r = 22;
+  const r = PERSON_RADIUS;
   const isBlack = person.deceased && person.deathMark === "black";
   const fill = isBlack ? "#24292f" : person.self ? "#e6f2ff" : "#ffffff";
   const stroke = person.self ? "#0969da" : "#24292f";
@@ -144,29 +217,14 @@ function renderPerson(person: Person, pos: NodePos): string[] {
     );
   }
 
-  const showLabel =
-    person.label.trim() !== "" &&
-    !(person.kinship && person.label === person.kinship);
+  const showLabel = showsPersonLabel(person);
   if (showLabel) {
     parts.push(
       `<text x="${f(pos.x)}" y="${f(pos.y + r + 18)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2328">${esc(person.label)}</text>`,
     );
   }
 
-  const subParts: string[] = [];
-  if (person.deceased) {
-    if (person.diedAge !== undefined) subParts.push(`享年${person.diedAge}`);
-  } else if (person.age !== undefined) {
-    subParts.push(`${person.age}歳`);
-  }
-  for (const role of person.roles) {
-    if (/^KP(\d+)?$/.test(role)) continue;
-    subParts.push(roleLabel(role));
-  }
-  if (person.condition) subParts.push(person.condition);
-  if (person.residence) subParts.push(person.residence);
-  if (person.dist) subParts.push(person.dist);
-  const subInfo = subParts.join(" / ");
+  const subInfo = personSubInfo(person);
   if (subInfo) {
     const baseY = pos.y + r + (showLabel ? 33 : 18);
     parts.push(
@@ -266,6 +324,10 @@ function renderEcomaps(
   };
   const existingRoutes: Point[][] = [];
   const allNodes = Object.entries(layout.nodes);
+  const supplementaryAreas = Object.values(ast.persons).flatMap((person) => {
+    const pos = layout.nodes[person.id];
+    return pos ? personSupplementaryAreas(person, pos) : [];
+  });
   const diagramCenter = {
     x: layout.width / 2,
     y: Math.max(1, layout.height - legendHeight) / 2,
@@ -289,6 +351,8 @@ function renderEcomaps(
       center: diagramCenter,
       others,
       nodeRadius: PERSON_ENDPOINT_RADIUS,
+      nodeClearance: PERSON_SYMBOL_CLEARANCE,
+      supplementaryAreas,
       relationSegments,
       bounds,
       existingRoutes,
@@ -313,7 +377,15 @@ function renderEcomaps(
     );
 
     if (ec.note) {
-      labels.push(ecomapNoteLabel(ec.note, route.mid));
+      const noteT = ec.direction === "to_from" ? 2 / 3 : 1 / 3;
+      const notePoint = cubicPoint(
+        route.p0,
+        route.c1,
+        route.c2,
+        route.p3,
+        noteT,
+      );
+      labels.push(ecomapNoteLabel(ec.note, notePoint));
     }
   });
 

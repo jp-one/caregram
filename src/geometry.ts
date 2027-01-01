@@ -39,6 +39,10 @@ export interface EcomapRouteOptions {
   center: Point;
   others: Array<{ id: string; center: Point }>;
   nodeRadius: number;
+  /** Extra clearance kept outside each other person's symbol. */
+  nodeClearance?: number;
+  /** Bounding boxes of text and marks outside person symbols. */
+  supplementaryAreas?: Rect[];
   relationSegments: RelationSegment[];
   bounds: Rect;
   existingRoutes?: Point[][];
@@ -106,7 +110,7 @@ function segmentsCross(
   );
 }
 
-function cubicPoint(
+export function cubicPoint(
   p0: Point,
   c1: Point,
   c2: Point,
@@ -857,6 +861,31 @@ function routeSamples(
 
 
 
+function segmentRectOverlapLength(a: Point, b: Point, rect: Rect): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  if (!clip(-dx, a.x - rect.minX)) return 0;
+  if (!clip(dx, rect.maxX - a.x)) return 0;
+  if (!clip(-dy, a.y - rect.minY)) return 0;
+  if (!clip(dy, rect.maxY - a.y)) return 0;
+  if (t1 < t0) return 0;
+  return (t1 - t0) * Math.hypot(dx, dy);
+}
+
 function relationOverlapLength(
   samples: Point[],
   relation: RelationSegment,
@@ -899,6 +928,8 @@ export function routeEcomapCurve(options: EcomapRouteOptions): CurveRoute | null
     center,
     others,
     nodeRadius,
+    nodeClearance = 12,
+    supplementaryAreas = [],
     relationSegments,
     bounds,
     existingRoutes = [],
@@ -965,15 +996,44 @@ export function routeEcomapCurve(options: EcomapRouteOptions): CurveRoute | null
       }
     }
 
+    // Person symbols take priority over every other obstacle. Keep a wider
+    // clearance than the symbol outline so the curve does not graze it.
+    const avoidRadius = nodeRadius + nodeClearance;
+    const softRadius = avoidRadius + 10;
     for (const other of others) {
       let minDistance = Infinity;
-      for (const sample of samples) {
-        minDistance = Math.min(minDistance, distance(sample, other.center));
+      for (let i = 0; i < samples.length - 1; i += 1) {
+        minDistance = Math.min(
+          minDistance,
+          distancePointToSegment(other.center, samples[i], samples[i + 1]),
+        );
       }
-      if (minDistance < nodeRadius + 1.5) {
-        cost += 2_000_000 + (nodeRadius + 1.5 - minDistance) * 50_000;
-      } else if (minDistance < nodeRadius + 8) {
-        cost += (nodeRadius + 8 - minDistance) * 200;
+      if (samples.length === 1) {
+        minDistance = distance(samples[0], other.center);
+      }
+      if (minDistance < avoidRadius) {
+        cost += 20_000_000 + (avoidRadius - minDistance) * 200_000;
+      } else if (minDistance < softRadius) {
+        cost += (softRadius - minDistance) * 250;
+      }
+    }
+
+    // Outside captions are avoided when possible, but a small overlap is
+    // acceptable if avoiding it would compromise the person-symbol clearance
+    // or a relation line.
+    if (supplementaryAreas.length > 0) {
+      for (const area of supplementaryAreas) {
+        let overlap = 0;
+        for (let i = 0; i < samples.length - 1; i += 1) {
+          overlap += segmentRectOverlapLength(
+            samples[i],
+            samples[i + 1],
+            area,
+          );
+        }
+        if (overlap > 0) {
+          cost += 200_000 + overlap * 3_000;
+        }
       }
     }
 
@@ -1005,7 +1065,7 @@ export function routeEcomapCurve(options: EcomapRouteOptions): CurveRoute | null
   };
 
   const preferredAngle = 0.68;
-  const curveAngles = [0.45, preferredAngle, 0.95, 1.2];
+  const curveAngles = [0.35, 0.45, 0.55, preferredAngle, 0.82, 0.95, 1.08, 1.2];
 
   for (const outward of outwardNormals) {
     for (const angle of curveAngles) {
