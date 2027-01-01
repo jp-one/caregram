@@ -96,14 +96,163 @@ button:hover {
   background: #f3f4f6;
 }
 
-button#btn-share {
+button#btn-share,
+button.btn-primary {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
 }
 
-button#btn-share:hover {
+button#btn-share:hover,
+button.btn-primary:hover {
   opacity: 0.92;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.share-dialog {
+  width: min(560px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(31, 35, 40, 0.18);
+}
+
+.share-dialog::backdrop {
+  background: rgba(31, 35, 40, 0.35);
+}
+
+.share-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.share-dialog-header h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.dialog-close {
+  padding: 2px 8px;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.share-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.share-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #9a6700;
+  background: #fff8c5;
+  border: 1px solid #d4a72c;
+  border-radius: 6px;
+  padding: 8px 10px;
+  line-height: 1.45;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.field-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.field input[type="url"],
+.field input[type="text"],
+.field select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.field input[readonly] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  background: #f6f8fa;
+}
+
+.format-options {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.format-options label,
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.field-inline {
+  width: 140px;
+}
+
+.checkbox-label {
+  font-size: 0.82rem;
+  color: var(--text);
+  padding-bottom: 6px;
+}
+
+.share-dialog-status {
+  min-height: 1.2em;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.share-dialog-status.error {
+  color: var(--danger);
+}
+
+.share-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: #fafbfc;
 }
 
 .workspace {

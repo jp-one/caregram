@@ -3,18 +3,36 @@ import { decodeCaregram, encodeCaregram } from "./encode";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
+import { buildShareUrl, DEFAULT_PNG_SCALE, parseShareFormat, type ShareFormat } from "./share";
+
+const SHARE_API_URL_STORAGE_KEY = "caregram.shareApiUrl";
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
 const statusBar = document.getElementById("status-bar") as HTMLDivElement;
 const workspace = document.getElementById("workspace") as HTMLElement;
 const btnShare = document.getElementById("btn-share") as HTMLButtonElement;
+const btnShareApi = document.getElementById("btn-share-api") as HTMLButtonElement;
 const btnViewOnly = document.getElementById("btn-view-only") as HTMLButtonElement;
 const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
 const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
+const shareDialog = document.getElementById("share-dialog") as HTMLDialogElement;
+const btnCloseShareDialog = document.getElementById("btn-close-share-dialog") as HTMLButtonElement;
+const shareApiUrlInput = document.getElementById("share-api-url") as HTMLInputElement;
+const sharePngScaleSelect = document.getElementById("share-png-scale") as HTMLSelectElement;
+const shareDownloadCheckbox = document.getElementById("share-download") as HTMLInputElement;
+const shareGeneratedUrlInput = document.getElementById("share-generated-url") as HTMLInputElement;
+const shareDialogStatus = document.getElementById("share-dialog-status") as HTMLDivElement;
+const btnCopyApiShare = document.getElementById("btn-copy-api-share") as HTMLButtonElement;
+const btnOpenApiShare = document.getElementById("btn-open-api-share") as HTMLButtonElement;
+const shareFormatRadios = Array.from(
+  document.querySelectorAll<HTMLInputElement>('input[name="share-format"]'),
+);
 const params = new URLSearchParams(window.location.search);
 
 let currentSvg = "";
+let currentApiShareUrl = "";
+let shareUpdateSeq = 0;
 
 function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.textContent = message;
@@ -115,6 +133,131 @@ btnShare.addEventListener("click", async () => {
   } catch {
     setStatus(`URLを更新しました (${hash.length} 文字)`);
   }
+});
+
+function getSelectedShareFormat(): ShareFormat {
+  const checked = shareFormatRadios.find((radio) => radio.checked);
+  return parseShareFormat(checked?.value) ?? "svg";
+}
+
+function setShareDialogStatus(message: string, isError = false): void {
+  shareDialogStatus.textContent = message;
+  shareDialogStatus.classList.toggle("error", isError);
+}
+
+function loadSavedShareApiUrl(): string {
+  try {
+    const saved = window.localStorage.getItem(SHARE_API_URL_STORAGE_KEY);
+    if (saved) return saved;
+  } catch {
+    // localStorage が使えない環境は無視する
+  }
+  return import.meta.env.VITE_SHARE_API_URL ?? "";
+}
+
+function saveShareApiUrl(value: string): void {
+  try {
+    if (value) {
+      window.localStorage.setItem(SHARE_API_URL_STORAGE_KEY, value);
+    } else {
+      window.localStorage.removeItem(SHARE_API_URL_STORAGE_KEY);
+    }
+  } catch {
+    // localStorage が使えない環境は無視する
+  }
+}
+
+async function updateApiSharePreview(): Promise<void> {
+  const seq = ++shareUpdateSeq;
+  const endpoint = shareApiUrlInput.value.trim();
+  const format = getSelectedShareFormat();
+  sharePngScaleSelect.disabled = format !== "png";
+
+  if (!endpoint) {
+    currentApiShareUrl = "";
+    shareGeneratedUrlInput.value = "";
+    btnCopyApiShare.disabled = true;
+    btnOpenApiShare.disabled = true;
+    setShareDialogStatus("共有APIのエンドポイントURLを入力してください。");
+    return;
+  }
+
+  try {
+    const encoded = await encodeCaregram(input.value);
+    if (seq !== shareUpdateSeq) return;
+    const scale = Number(sharePngScaleSelect.value) || DEFAULT_PNG_SCALE;
+    const url = buildShareUrl(endpoint, encoded, format, {
+      scale,
+      download: shareDownloadCheckbox.checked,
+      origin: window.location.origin,
+    });
+    currentApiShareUrl = url;
+    shareGeneratedUrlInput.value = url;
+    btnCopyApiShare.disabled = false;
+    btnOpenApiShare.disabled = false;
+    setShareDialogStatus(`生成完了 (${format.toUpperCase()} / ${url.length} 文字)`);
+  } catch (err) {
+    if (seq !== shareUpdateSeq) return;
+    currentApiShareUrl = "";
+    shareGeneratedUrlInput.value = "";
+    btnCopyApiShare.disabled = true;
+    btnOpenApiShare.disabled = true;
+    setShareDialogStatus(err instanceof Error ? err.message : String(err), true);
+  }
+}
+
+shareApiUrlInput.value = loadSavedShareApiUrl();
+
+btnShareApi.addEventListener("click", () => {
+  void updateApiSharePreview();
+  shareDialog.showModal();
+});
+
+btnCloseShareDialog.addEventListener("click", () => {
+  shareDialog.close();
+});
+
+shareDialog.addEventListener("click", (event) => {
+  if (event.target === shareDialog) {
+    shareDialog.close();
+  }
+});
+
+shareApiUrlInput.addEventListener("input", () => {
+  saveShareApiUrl(shareApiUrlInput.value.trim());
+  void updateApiSharePreview();
+});
+
+for (const radio of shareFormatRadios) {
+  radio.addEventListener("change", () => {
+    void updateApiSharePreview();
+  });
+}
+
+sharePngScaleSelect.addEventListener("change", () => {
+  void updateApiSharePreview();
+});
+
+shareDownloadCheckbox.addEventListener("change", () => {
+  void updateApiSharePreview();
+});
+
+btnCopyApiShare.addEventListener("click", async () => {
+  if (!currentApiShareUrl) return;
+  try {
+    await navigator.clipboard.writeText(currentApiShareUrl);
+    setShareDialogStatus(`API共有URLをコピーしました (${currentApiShareUrl.length} 文字)`);
+    setStatus(`API共有URLをコピーしました (${getSelectedShareFormat().toUpperCase()})`);
+  } catch {
+    shareGeneratedUrlInput.focus();
+    shareGeneratedUrlInput.select();
+    setShareDialogStatus("クリップボードへコピーできませんでした。URLを手動でコピーしてください。", true);
+  }
+});
+
+btnOpenApiShare.addEventListener("click", () => {
+  if (!currentApiShareUrl) return;
+  window.open(currentApiShareUrl, "_blank", "noopener,noreferrer");
 });
 
 btnViewOnly.addEventListener("click", () => {

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/share.ts": {
+      "includeFiles": "node_modules/@expo-google-fonts/noto-sans-jp/{400Regular,600SemiBold,700Bold}/*.ttf"
+    }
+  }
+}

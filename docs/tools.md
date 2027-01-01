@@ -27,12 +27,29 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 
 ## 3. 共有 URL
 
+### 3.1 静的サイト（URL ハッシュ）
+
 - 共有 URL には DSL を `deflate-raw` で圧縮し、Base64 URL-safe 形式にした `#v1:<データ>` を付与します。
 - `?view=only` を付けると、共有 URL を Viewer 表示で開けます。
 - ハッシュのバージョンは `v1:` のみ対応します。DSL の文書形式は YAML / JSON に変わりましたが、ハッシュの版数は `v1:` のままです。
 - 旧来の行指向記法で作成された共有 URL は、新構文として解釈されないため復元できません。
 - ハッシュから DSL を復元できない場合はエラーを表示し、サンプルデータを表示します。
-- 共有 URL のハッシュには DSL の内容が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。
+
+### 3.2 共有 API（Vercel Functions: DSL / SVG / PNG 切替）
+
+- ステートレスな共有 URL エンドポイントとして `api/share.ts`（Vercel Functions / Node.js ランタイム）を提供します。
+- URL パラメータで返却形式を切り替えられます。
+  - `d`（必須）: `deflate-raw` + Base64 URL-safe で圧縮した `v1:<データ>`
+  - `format`（任意・既定 `svg`）:
+    - `dsl` → `text/plain; charset=utf-8`（展開後の DSL テキスト）
+    - `svg` → `image/svg+xml; charset=utf-8`（SVG 画像）
+    - `png` → `image/png`（`@resvg/resvg-js` + Noto Sans JP で生成した PNG 画像）
+  - `scale`（任意・既定 `2`）: PNG の倍率（`1`〜`4`）
+  - `download`（任意）: `1` または `true` で `Content-Disposition: attachment` を付与
+- 画面の「API共有URL」ボタンからエンドポイント URL（`localStorage` に保存、ビルド時の `VITE_SHARE_API_URL` でも既定値設定可）・形式・倍率・ダウンロード指定を選んで共有 URL を生成・コピーできます。
+- 共有 URL には DSL の内容が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。
+- Vercel へデプロイする際は `vercel.json` の `includeFiles` で必要なウェイトの Noto Sans JP フォント（400 / 600 / 700）を同梱します。環境変数 `CAREGRAM_FONT_PATH`（カンマ区切り可）で任意の TTF/OTF フォントを指定することもできます。
+- 接続・デプロイ手順の詳細は [Vercel への接続・デプロイ手順](vercel-deploy.md) を参照してください。
 
 ## 4. 技術・公開
 
