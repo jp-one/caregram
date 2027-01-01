@@ -863,9 +863,10 @@ export function validateLayoutWithRelations(
 export function computeLayout(ast: CaregramAST): LayoutResult {
   const ids = Object.keys(ast.persons);
   if (ids.length === 0) {
+    const size = Math.max(640, MARGIN * 2 + EXTRA_PADDING);
     return {
-      width: 640,
-      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING),
+      width: size,
+      height: size,
       nodes: {},
       households: [],
     };
@@ -1058,25 +1059,25 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
   const minUsedRow = Math.min(...usedRows);
   const maxUsedRow = Math.max(...usedRows);
 
-  const width = Math.max(
+  const spanX = ((maxUsedCol2 - minUsedCol2) / 2) * CELL_SIZE;
+  const spanY = (maxUsedRow - minUsedRow) * CELL_SIZE;
+  const size = Math.max(
     640,
-    MARGIN * 2 +
-      ((maxUsedCol2 - minUsedCol2) / 2) * CELL_SIZE +
-      EXTRA_PADDING,
+    MARGIN * 2 + EXTRA_PADDING + Math.max(spanX, spanY),
   );
-  const height = Math.max(
-    400,
-    MARGIN * 2 + (maxUsedRow - minUsedRow) * CELL_SIZE + EXTRA_PADDING,
-  );
+  const width = size;
+  const height = size;
+  const offsetX = (width - spanX) / 2;
+  const offsetY = (height - spanY) / 2;
 
   const nodes: Record<string, NodePos> = {};
   for (const id of ids) {
     nodes[id] = {
       id,
       x:
-        MARGIN +
+        offsetX +
         ((gridPos[id].col2 - minUsedCol2) / 2) * CELL_SIZE,
-      y: MARGIN + (gridPos[id].row - minUsedRow) * CELL_SIZE,
+      y: offsetY + (gridPos[id].row - minUsedRow) * CELL_SIZE,
       gen: gridPos[id].row - minUsedRow,
     };
   }

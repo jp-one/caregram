@@ -1176,6 +1176,24 @@ ecomaps:
   assert.ok(!svgWithEcomap.includes("基準日:"));
 });
 
+test("ID と作成日を左下に描画する", () => {
+  const { ast } = parseCaregram(`
+meta:
+  case_id: CASE-042
+  as_of: 2026-12-28
+persons:
+  p1: { sex: F }
+`);
+  const layout = computeLayout(ast);
+  const svg = renderCaregramSVG(ast);
+  const match = /<text x="([^"]+)" y="([^"]+)"[^>]*>ID: CASE-042  \|  作成日: 2026-12-28<\/text>/.exec(
+    svg,
+  );
+  assert.ok(match, "ID と作成日のテキストが見つかりません");
+  assert.equal(Number(match[1]), 20);
+  assert.equal(Number(match[2]), layout.height - 16);
+});
+
 test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {
   const hash = await encodeCaregram(SAMPLE_DSL);
   assert.ok(hash.startsWith("v1:"));

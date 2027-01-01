@@ -5,7 +5,6 @@ import { CaregramParseError, parseCaregram } from "../src/parser";
 import { renderCaregramSVG } from "../src/renderer";
 
 const CELL = 170;
-const MARGIN = 95;
 
 function layoutOf(input: string) {
   return computeLayout(parseCaregram(input).ast);
@@ -190,7 +189,9 @@ relations:
   const p1 = layout.nodes.p1;
   const p2 = layout.nodes.p2;
   const c1 = layout.nodes.c1;
-  assert.equal(p1.y, MARGIN);
+  assert.equal(layout.width, layout.height);
+  assert.equal((p1.x + p2.x) / 2, layout.width / 2);
+  assert.equal((p1.y + c1.y) / 2, layout.height / 2);
   assert.equal(c1.y - p1.y, CELL);
   assert.equal(p2.x - p1.x, CELL);
   // 子は親ペアの中央（0.5マス単位の位置）に置かれる
@@ -336,7 +337,7 @@ layout:
   assert.equal(c2.y - c1.y, CELL);
 });
 
-test("マスは正方形で、余白は縦横とも同じ", () => {
+test("マスは正方形で、図は正方形かつ中心に配置される", () => {
   const layout = layoutOf(`
 persons:
   p1: {}
@@ -349,11 +350,38 @@ relations:
   const p1 = layout.nodes.p1;
   const p2 = layout.nodes.p2;
   const c = layout.nodes.c;
-  assert.equal(p1.x, MARGIN);
-  assert.equal(p1.y, MARGIN);
+  assert.equal(layout.width, layout.height);
+  assert.equal(p1.x, layout.width - p2.x);
+  assert.equal(p1.y, layout.height - c.y);
+  assert.equal(p1.x, p1.y);
   // 横方向・縦方向とも同じマス寸法
   assert.equal(p2.x - p1.x, CELL);
   assert.equal(c.y - p1.y, CELL);
+
+  // 横長レイアウトでも図全体は正方形になり、縦横とも中心に配置される
+  const wide = layoutOf(`
+persons:
+  a: {}
+  b: {}
+  c: {}
+  d: {}
+  e: {}
+relations:
+  - { type: married, from: [a], to: [b] }
+layout:
+  - { person: c, relative_to: b, direction: right }
+  - { person: d, relative_to: c, direction: right }
+  - { person: e, relative_to: d, direction: right }
+`);
+  assert.equal(wide.width, wide.height);
+  const xs = Object.values(wide.nodes).map((n) => n.x);
+  const ys = Object.values(wide.nodes).map((n) => n.y);
+  assert.equal((Math.min(...xs) + Math.max(...xs)) / 2, wide.width / 2);
+  assert.equal((Math.min(...ys) + Math.max(...ys)) / 2, wide.height / 2);
+
+  // 空の図でも正方形
+  const empty = layoutOf(`persons: {}`);
+  assert.equal(empty.width, empty.height);
 });
 
 test("子1人が親の中央からずれた場合も親子線の水平区間が描画される", () => {

@@ -335,8 +335,8 @@ function renderEcomaps(
   const bounds = {
     minX: 8,
     maxX: Math.max(8, layout.width - 8),
-    minY: 38,
-    maxY: Math.max(38, layout.height - 6),
+    minY: 6,
+    maxY: Math.max(6, layout.height - 38),
   };
   const existingRoutes: Point[][] = [];
   const allNodes = Object.entries(layout.nodes);
@@ -423,16 +423,6 @@ export function renderCaregramSVG(ast: CaregramAST): string {
   );
   parts.push(`<rect x="0" y="0" width="${layout.width}" height="${layout.height}" fill="#ffffff" />`);
 
-  // メタ情報ヘッダ
-  const metaParts: string[] = [];
-  if (ast.meta.case_id) metaParts.push(`ID: ${ast.meta.case_id}`);
-  if (ast.meta.as_of) metaParts.push(`作成日: ${ast.meta.as_of}`);
-  if (metaParts.length > 0) {
-    parts.push(
-      `<text x="20" y="26" font-size="12" fill="#57606a">${esc(metaParts.join("  |  "))}</text>`,
-    );
-  }
-
   // 同居枠・世帯枠（アメーバ状の曲線）
   const householdBounds = {
     minX: 50,
@@ -481,6 +471,16 @@ export function renderCaregramSVG(ast: CaregramAST): string {
 
   // エコマップの線沿い説明文
   parts.push(...ecomaps.labels);
+
+  // メタ情報フッタ（左下）
+  const metaParts: string[] = [];
+  if (ast.meta.case_id) metaParts.push(`ID: ${ast.meta.case_id}`);
+  if (ast.meta.as_of) metaParts.push(`作成日: ${ast.meta.as_of}`);
+  if (metaParts.length > 0) {
+    parts.push(
+      `<text x="20" y="${layout.height - 16}" font-size="12" fill="#57606a">${esc(metaParts.join("  |  "))}</text>`,
+    );
+  }
 
   parts.push(`</svg>`);
   return parts.join("\n");

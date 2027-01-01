@@ -1065,7 +1065,19 @@ export function routeEcomapCurve(options: EcomapRouteOptions): CurveRoute | null
   };
 
   const preferredAngle = 0.68;
-  const curveAngles = [0.35, 0.45, 0.55, preferredAngle, 0.82, 0.95, 1.08, 1.2];
+  const curveAngles = [
+    0.35,
+    0.45,
+    0.55,
+    preferredAngle,
+    0.82,
+    0.95,
+    1.08,
+    1.2,
+    1.35,
+    1.5,
+    1.65,
+  ];
 
   for (const outward of outwardNormals) {
     for (const angle of curveAngles) {
