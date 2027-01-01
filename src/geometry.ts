@@ -15,6 +15,11 @@ export interface RelationSegment {
   b: Point;
 }
 
+export interface MemberArea {
+  center: Point;
+  rect: Rect;
+}
+
 export interface HouseholdOutline {
   path: string;
   loops: Point[][];
@@ -52,9 +57,10 @@ export interface EcomapRouteOptions {
 // The outline is built by morphological opening: erode the member envelope,
 // then dilate it. Convex corners inherit HOUSEHOLD_OPENING_RADIUS, leaving a
 // margin above the 44px minimum curve radius after smoothing and spline output.
-const HOUSEHOLD_ENVELOPE_RADIUS = 44;
+const HOUSEHOLD_ENVELOPE_RADIUS = 42;
 const HOUSEHOLD_OPENING_RADIUS = 50;
-const HOUSEHOLD_EXCLUDE_RADIUS = 70;
+const HOUSEHOLD_EXCLUDE_RADIUS = 66;
+const HOUSEHOLD_TEXT_MARGIN = 6;
 const HOUSEHOLD_EDGE_BULGE_MAX = 28;
 const HOUSEHOLD_ENDPAD_MAX = 14;
 const HOUSEHOLD_SPLINE_SAMPLES = 8;
@@ -421,6 +427,36 @@ interface FieldSample {
   inside: (x: number, y: number) => number;
 }
 
+function expandMemberHullPoints(
+  members: Point[],
+  memberAreas: MemberArea[],
+  envelopeRadius: number,
+  margin: number,
+): Point[] {
+  const result = [...members];
+  const target = Math.max(0, envelopeRadius - margin);
+  for (const { center, rect } of memberAreas) {
+    const corners: Point[] = [
+      { x: rect.minX, y: rect.minY },
+      { x: rect.maxX, y: rect.minY },
+      { x: rect.minX, y: rect.maxY },
+      { x: rect.maxX, y: rect.maxY },
+    ];
+    for (const corner of corners) {
+      const dx = center.x - corner.x;
+      const dy = center.y - corner.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > target && dist > 0) {
+        result.push({
+          x: corner.x + (dx / dist) * target,
+          y: corner.y + (dy / dist) * target,
+        });
+      }
+    }
+  }
+  return result;
+}
+
 function buildErodedHouseholdField(
   hull: Point[],
   others: Point[],
@@ -696,15 +732,22 @@ export function buildHouseholdOutline(
   members: Point[],
   others: Point[],
   _bounds: Rect,
+  memberAreas: MemberArea[] = [],
 ): HouseholdOutline {
   if (members.length === 0) {
     return { path: "", loops: [], labelPoint: { x: 0, y: 0 } };
   }
 
-  let minX = Math.min(...members.map((p) => p.x));
-  let maxX = Math.max(...members.map((p) => p.x));
-  let minY = Math.min(...members.map((p) => p.y));
-  let maxY = Math.max(...members.map((p) => p.y));
+  const hullInput = expandMemberHullPoints(
+    members,
+    memberAreas,
+    HOUSEHOLD_ENVELOPE_RADIUS,
+    HOUSEHOLD_TEXT_MARGIN,
+  );
+  let minX = Math.min(...hullInput.map((p) => p.x));
+  let maxX = Math.max(...hullInput.map((p) => p.x));
+  let minY = Math.min(...hullInput.map((p) => p.y));
+  let maxY = Math.max(...hullInput.map((p) => p.y));
   const padding =
     HOUSEHOLD_ENVELOPE_RADIUS + HOUSEHOLD_EDGE_BULGE_MAX + 16;
   minX -= padding;
@@ -716,7 +759,7 @@ export function buildHouseholdOutline(
   maxX = Math.ceil(maxX / HOUSEHOLD_GRID_STEP) * HOUSEHOLD_GRID_STEP;
   maxY = Math.ceil(maxY / HOUSEHOLD_GRID_STEP) * HOUSEHOLD_GRID_STEP;
 
-  const hull = convexHull(members);
+  const hull = convexHull(hullInput);
   const fieldBounds = { minX, minY, maxX, maxY };
   let field: FieldSample;
   if (hull.length === 1) {
@@ -766,7 +809,7 @@ export function buildHouseholdOutline(
     )} C ${fmt(cx + 60)} ${fmt(cy + 55)} ${fmt(cx - 60)} ${fmt(
       cy + 55,
     )} ${fmt(cx - 60)} ${fmt(cy)} Z`;
-    return { path: fallback, loops: [], labelPoint: { x: cx, y: cy - 60 } };
+    return { path: fallback, loops: [], labelPoint: { x: cx, y: cy - 41.25 } };
   }
 
   let topPoint = loops[0][0];
@@ -781,7 +824,7 @@ export function buildHouseholdOutline(
       .map((loop) => catmullRomPath(loop, true, undefined, 5))
       .join(" "),
     loops,
-    labelPoint: { x: topPoint.x, y: topPoint.y - 6 },
+    labelPoint: { x: topPoint.x, y: topPoint.y },
   };
 }
 

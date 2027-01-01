@@ -22,6 +22,7 @@ const KINSHIP_BASE_FONT_SIZE = 12.0;
 const KINSHIP_DOUBLE_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.2;
 const KINSHIP_COMPACT_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.0;
 const KINSHIP_FIT_MARGIN = 6;
+const HOUSEHOLD_LABEL_FONT_SIZE = 11;
 const CONTENT_PADDING = 16;
 const META_MARGIN_X = 16;
 const META_BOTTOM_BASELINE = 14;
@@ -83,6 +84,30 @@ const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   conflict: { width: 2, dash: ' stroke-dasharray="5 4"' },
   abuse: { width: 2, dash: "" },
 };
+
+function householdLabelRect(label: string, point: Point): Rect {
+  const width = estimateTextWidth(label, HOUSEHOLD_LABEL_FONT_SIZE) + 8;
+  const height = 14;
+  return {
+    minX: point.x - width / 2,
+    maxX: point.x + width / 2,
+    minY: point.y - height / 2,
+    maxY: point.y + height / 2,
+  };
+}
+
+function householdLabel(id: string, label: string, point: Point): string {
+  const rect = householdLabelRect(label, point);
+  const width = rect.maxX - rect.minX;
+  const height = rect.maxY - rect.minY;
+  const baselineY = point.y + HOUSEHOLD_LABEL_FONT_SIZE * 0.38;
+  return [
+    `<g data-role="household-label" data-id="${esc(id)}">`,
+    `<rect x="${f(rect.minX)}" y="${f(rect.minY)}" width="${f(width)}" height="${f(height)}" rx="2" fill="#ffffff" />`,
+    `<text x="${f(point.x)}" y="${f(baselineY)}" text-anchor="middle" font-size="${HOUSEHOLD_LABEL_FONT_SIZE}" fill="#57606a" font-weight="600">${esc(label)}</text>`,
+    `</g>`,
+  ].join("");
+}
 
 function ecomapNoteRect(note: string, point: Point): Rect {
   const width = Math.max(24, [...note].length * 11 + 10);
@@ -167,25 +192,29 @@ function centeredTextRect(
   };
 }
 
-function personSupplementaryAreas(person: Person, pos: NodePos): Rect[] {
+function personSupplementaryAreas(
+  person: Person,
+  pos: NodePos,
+  padding = 5,
+): Rect[] {
   const areas: Rect[] = [];
   const r = PERSON_RADIUS;
   const keyMark = keyPersonMark(person.roles);
   if (keyMark) {
     areas.push(
-      centeredTextRect(keyMark, pos.x + r + 8, pos.y - r - 2, 14),
+      centeredTextRect(keyMark, pos.x + r + 8, pos.y - r - 2, 14, padding),
     );
   }
   const showLabel = showsPersonLabel(person);
   if (showLabel) {
     areas.push(
-      centeredTextRect(person.label, pos.x, pos.y + r + 18, 12),
+      centeredTextRect(person.label, pos.x, pos.y + r + 18, 12, padding),
     );
   }
   const subInfo = personSubInfo(person);
   if (subInfo) {
     const baseY = pos.y + r + (showLabel ? 33 : 18);
-    areas.push(centeredTextRect(subInfo, pos.x, baseY, 10.5));
+    areas.push(centeredTextRect(subInfo, pos.x, baseY, 10.5, padding));
   }
   return areas;
 }
@@ -194,8 +223,8 @@ function renderPerson(person: Person, pos: NodePos): string[] {
   const parts: string[] = [];
   const r = PERSON_RADIUS;
   const isBlack = person.deceased && person.deathMark === "black";
-  const fill = isBlack ? "#24292f" : person.self ? "#e6f2ff" : "#ffffff";
-  const stroke = person.self ? "#0969da" : "#24292f";
+  const fill = isBlack ? "#24292f" : "#ffffff";
+  const stroke = "#24292f";
 
   if (person.sex === "M") {
     parts.push(
@@ -501,10 +530,25 @@ export function renderCaregramSVG(ast: CaregramAST): string {
       .filter((node): node is NodePos => Boolean(node))
       .map((node) => ({ x: node.x, y: node.y }));
     if (members.length === 0) continue;
+    const memberAreas = box.household.members.flatMap((id) => {
+      const person = ast.persons[id];
+      const pos = layout.nodes[id];
+      if (!person || !pos) return [];
+      const center = { x: pos.x, y: pos.y };
+      return personSupplementaryAreas(person, pos, 0).map((rect) => ({
+        center,
+        rect,
+      }));
+    });
     const others = Object.entries(layout.nodes)
       .filter(([id]) => !memberIds.has(id))
       .map(([, node]) => ({ x: node.x, y: node.y }));
-    const outline = buildHouseholdOutline(members, others, householdBounds);
+    const outline = buildHouseholdOutline(
+      members,
+      others,
+      householdBounds,
+      memberAreas,
+    );
     if (!outline.path) continue;
     expandCubicPath(contentBounds, outline.path, 1.5);
     const dash =
@@ -515,16 +559,14 @@ export function renderCaregramSVG(ast: CaregramAST): string {
     if (box.household.label) {
       expandRect(
         contentBounds,
-        centeredTextRect(
-          box.household.label,
-          outline.labelPoint.x,
-          outline.labelPoint.y,
-          11,
-          0,
-        ),
+        householdLabelRect(box.household.label, outline.labelPoint),
       );
       body.push(
-        `<text x="${f(outline.labelPoint.x)}" y="${f(outline.labelPoint.y)}" text-anchor="middle" font-size="11" fill="#57606a" font-weight="600">${esc(box.household.label)}</text>`,
+        householdLabel(
+          box.household.id,
+          box.household.label,
+          outline.labelPoint,
+        ),
       );
     }
   }

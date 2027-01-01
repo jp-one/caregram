@@ -512,6 +512,8 @@ ecomaps:
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-dark)\""));
   assert.ok(svg.includes("marker-start=\"url(#cg-arrow-dark)\""));
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-red)\""));
+  assert.ok(!svg.includes('fill="#e6f2ff"'));
+  assert.ok(!svg.includes('stroke="#0969da"'));
 });
 
 test("kinship のフォントサイズは1.2倍、はみ出る場合は1.0倍", () => {
@@ -876,6 +878,210 @@ households:
     /data-id="h2"[^>]*fill="none"/.test(filledSvg) ||
       /fill="none"[^>]*data-id="h2"/.test(filledSvg),
   );
+});
+
+test("世帯の label は囲みの線上に白背景付きで中央配置される", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const svg = renderCaregramSVG(ast);
+
+  for (const household of ast.households) {
+    if (!household.label) continue;
+    const pathMatch = new RegExp(
+      `<path data-role="household" data-id="${household.id}" d="([^"]+)"`,
+    ).exec(svg);
+    assert.ok(pathMatch, `${household.id}: 世帯枠の path が見つかりません`);
+    const loops = sampleSvgSubpaths(pathMatch[1], 48);
+    assert.ok(loops.length > 0, `${household.id}: 囲みループが空です`);
+    let topPoint = loops[0][0];
+    for (const loop of loops) {
+      for (const point of loop) {
+        if (point.y < topPoint.y) topPoint = point;
+      }
+    }
+
+    const match = new RegExp(
+      `<g data-role="household-label" data-id="${household.id}">` +
+        `<rect x="([\\d.-]+)" y="([\\d.-]+)" width="([\\d.-]+)" height="([\\d.-]+)" rx="2" fill="#ffffff" />` +
+        `<text x="([\\d.-]+)" y="([\\d.-]+)" text-anchor="middle" font-size="([\\d.]+)"[^>]*>${household.label}</text></g>`,
+    ).exec(svg);
+    assert.ok(match, `${household.id}: 世帯ラベル要素が見つかりません`);
+
+    const rectCenterX = Number(match[1]) + Number(match[3]) / 2;
+    const rectCenterY = Number(match[2]) + Number(match[4]) / 2;
+    const textX = Number(match[5]);
+    const textY = Number(match[6]);
+    const fontSize = Number(match[7]);
+
+    const minDistToCurve = Math.min(
+      ...loops.flatMap((loop) =>
+        loop.map((p) =>
+          Math.hypot(p.x - rectCenterX, p.y - rectCenterY),
+        ),
+      ),
+    );
+    assert.ok(
+      minDistToCurve <= 0.3,
+      `${household.id}: ラベル中心が囲みの線上にありません (距離=${minDistToCurve.toFixed(3)})`,
+    );
+    assert.ok(Math.abs(rectCenterY - topPoint.y) <= 0.3);
+    assert.ok(Math.abs(textX - rectCenterX) <= 0.2);
+    assert.ok(
+      Math.abs(textY - (rectCenterY + fontSize * 0.38)) <= 0.2,
+      `${household.id}: ラベルのベースラインが囲みの線からずれています`,
+    );
+  }
+});
+
+test("世帯枠は members の label や dist などの補足情報も枠内に含める", () => {
+  const assertMemberTextsInside = (dsl: string) => {
+    const { ast } = parseCaregram(dsl);
+    const svg = renderCaregramSVG(ast);
+    const layout = computeLayout(ast);
+    const loopsById = new Map<string, Point[][]>();
+
+    for (const household of ast.households) {
+      const pathMatch = new RegExp(
+        `<path data-role="household" data-id="${household.id}" d="([^"]+)"`,
+      ).exec(svg);
+      assert.ok(pathMatch, `${household.id}: 世帯枠の path が見つかりません`);
+      const loops = sampleSvgSubpaths(pathMatch[1], 48);
+      loopsById.set(household.id, loops);
+
+      for (const loop of loops) {
+        const radius = minimumCurveRadius(loop);
+        assert.ok(
+          radius >= 44,
+          `${household.id}: 曲線のアールが小さすぎます (${radius.toFixed(2)}px)`,
+        );
+      }
+
+      const memberIds = new Set(household.members);
+      for (const [id, pos] of Object.entries(layout.nodes)) {
+        assert.equal(
+          isInsideEvenOdd({ x: pos.x, y: pos.y }, loops),
+          memberIds.has(id),
+          `${household.id}: ${id} の内包状態が不正です`,
+        );
+      }
+
+      for (const id of household.members) {
+        const person = ast.persons[id];
+        const pos = layout.nodes[id];
+        if (!person || !pos) continue;
+        const showLabel =
+          person.label.trim() !== "" &&
+          !(person.kinship && person.label === person.kinship);
+        const texts: Array<{
+          text: string;
+          size: number;
+          x: number;
+          baselineY: number;
+        }> = [];
+        const kpMatch = person.roles
+          .map((role) => /^KP(\d+)?$/.exec(role))
+          .find(Boolean);
+        if (kpMatch) {
+          texts.push({
+            text: kpMatch[1] ? `★${kpMatch[1]}` : "★",
+            size: 14,
+            x: pos.x + 22 + 8,
+            baselineY: pos.y - 22 - 2,
+          });
+        }
+        if (showLabel) {
+          texts.push({
+            text: person.label,
+            size: 12,
+            x: pos.x,
+            baselineY: pos.y + 22 + 18,
+          });
+        }
+        const subParts: string[] = [];
+        if (person.deceased) {
+          if (person.diedAge !== undefined) {
+            subParts.push(`享年${person.diedAge}`);
+          }
+        } else if (person.age !== undefined) {
+          subParts.push(`${person.age}歳`);
+        }
+        for (const role of person.roles) {
+          if (/^KP(\d+)?$/.test(role)) continue;
+          subParts.push(
+            role === "care_main" ? "主" : role === "care_sub" ? "副" : role,
+          );
+        }
+        if (person.condition) subParts.push(person.condition);
+        if (person.residence) subParts.push(person.residence);
+        if (person.dist) subParts.push(person.dist);
+        if (subParts.length > 0) {
+          texts.push({
+            text: subParts.join(" / "),
+            size: 10.5,
+            x: pos.x,
+            baselineY: pos.y + 22 + (showLabel ? 33 : 18),
+          });
+        }
+
+        for (const { text, size, x, baselineY } of texts) {
+          const width = [...text].length * size;
+          const corners: Point[] = [
+            { x: x - width / 2, y: baselineY - size },
+            { x: x + width / 2, y: baselineY - size },
+            { x: x - width / 2, y: baselineY + size * 0.3 },
+            { x: x + width / 2, y: baselineY + size * 0.3 },
+          ];
+          for (const corner of corners) {
+            assert.equal(
+              isInsideEvenOdd(corner, loops),
+              true,
+              `${household.id}: ${id} の「${text}」が世帯枠からはみ出しています`,
+            );
+          }
+        }
+      }
+    }
+
+    return loopsById;
+  };
+
+  const sampleLoops = assertMemberTextsInside(SAMPLE_DSL);
+  const mainLoops = sampleLoops.get("h_main");
+  const sonLoops = sampleLoops.get("h_son");
+  assert.ok(mainLoops && sonLoops);
+  for (const mainLoop of mainLoops) {
+    for (const point of mainLoop) {
+      assert.equal(
+        isInsideEvenOdd(point, sonLoops),
+        false,
+        "隣接する世帯の囲みが重なっています",
+      );
+    }
+  }
+  for (const sonLoop of sonLoops) {
+    for (const point of sonLoop) {
+      assert.equal(
+        isInsideEvenOdd(point, mainLoops),
+        false,
+        "隣接する世帯の囲みが重なっています",
+      );
+    }
+  }
+
+  assertMemberTextsInside(`
+version: 1
+persons:
+  a: { sex: F, age: 84, label: "とても長いラベルテスト", dist: "市内から車で45分" }
+households:
+  - { id: h1, members: [a], label: "独居世帯" }
+`);
+
+  assertMemberTextsInside(`
+version: 1
+persons:
+  a: { sex: F, age: 84, role: [KP1], label: "本人", dist: "徒歩5分" }
+households:
+  - { id: h_kp, members: [a], label: "KP世帯" }
+`);
 });
 
 test("3人世帯はメンバー全体を包む広い角丸三角形になり、内側がくびれない", () => {
