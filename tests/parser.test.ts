@@ -124,6 +124,90 @@ function sampleSvgPath(d: string): Point[] {
   return points;
 }
 
+function sampleSvgSubpaths(d: string, subdivisions = 24): Point[][] {
+  const tokens = d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) ?? [];
+  const loops: Point[][] = [];
+  let points: Point[] = [];
+  let index = 0;
+  let command = "";
+  let current: Point = { x: 0, y: 0 };
+  const number = (): number => Number(tokens[index++]);
+  while (index < tokens.length) {
+    if (/^[A-Za-z]$/.test(tokens[index])) {
+      command = tokens[index++];
+      if (command === "Z") {
+        if (points.length > 0) {
+          const first = points[0];
+          const last = points[points.length - 1];
+          if (
+            points.length > 1 &&
+            Math.hypot(first.x - last.x, first.y - last.y) < 1e-6
+          ) {
+            points.pop();
+          }
+          loops.push(points);
+          points = [];
+        }
+        command = "";
+        continue;
+      }
+    }
+    if (command === "M") {
+      current = { x: number(), y: number() };
+      points.push(current);
+      command = "L";
+    } else if (command === "L") {
+      current = { x: number(), y: number() };
+      points.push(current);
+    } else if (command === "C") {
+      const c1 = { x: number(), y: number() };
+      const c2 = { x: number(), y: number() };
+      const end = { x: number(), y: number() };
+      const start = current;
+      for (let i = 1; i <= subdivisions; i += 1) {
+        const t = i / subdivisions;
+        const mt = 1 - t;
+        points.push({
+          x:
+            mt ** 3 * start.x +
+            3 * mt * mt * t * c1.x +
+            3 * mt * t * t * c2.x +
+            t ** 3 * end.x,
+          y:
+            mt ** 3 * start.y +
+            3 * mt * mt * t * c1.y +
+            3 * mt * t * t * c2.y +
+            t ** 3 * end.y,
+        });
+      }
+      current = end;
+    } else {
+      throw new Error(`未対応の SVG パスコマンド: ${command}`);
+    }
+  }
+  if (points.length > 0) loops.push(points);
+  return loops;
+}
+
+function minimumCurveRadius(points: Point[]): number {
+  let minimum = Infinity;
+  const n = points.length;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[(i - 1 + n) % n];
+    const b = points[i];
+    const c = points[(i + 1) % n];
+    const ab = Math.hypot(b.x - a.x, b.y - a.y);
+    const bc = Math.hypot(c.x - b.x, c.y - b.y);
+    const ca = Math.hypot(a.x - c.x, a.y - c.y);
+    const cross = Math.abs(
+      (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x),
+    );
+    if (ab < 1e-9 || bc < 1e-9 || cross < 1e-12) continue;
+    minimum = Math.min(minimum, (ab * bc * ca) / (2 * cross));
+  }
+  return minimum;
+}
+
 function isInsideEvenOdd(point: Point, loops: Point[][]): boolean {
   let inside = false;
   for (const loop of loops) {
@@ -635,6 +719,275 @@ households:
   assert.ok(
     /data-id="h2"[^>]*fill="none"/.test(filledSvg) ||
       /fill="none"[^>]*data-id="h2"/.test(filledSvg),
+  );
+});
+
+test("3人世帯はメンバー全体を包む広い角丸三角形になり、内側がくびれない", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const household = ast.households.find((h) => h.id === "h_son");
+  assert.ok(household);
+  assert.deepEqual(household.members, ["c1", "s1", "g1"]);
+
+  const memberIds = new Set(household.members);
+  const members = household.members
+    .map((id) => layout.nodes[id])
+    .filter(Boolean)
+    .map((node) => ({ x: node.x, y: node.y }));
+  const others = Object.entries(layout.nodes)
+    .filter(([id]) => !memberIds.has(id))
+    .map(([, node]) => ({ x: node.x, y: node.y }));
+  const outline = buildHouseholdOutline(members, others, {
+    minX: 50,
+    minY: 50,
+    maxX: layout.width - 50,
+    maxY: layout.height - 162,
+  });
+  assert.equal(outline.loops.length, 1);
+  const loop = outline.loops[0];
+  assert.ok(loop.length >= 3);
+
+  const widthAt = (y: number): number => {
+    const crossings: number[] = [];
+    for (let i = 0; i < loop.length; i += 1) {
+      const a = loop[i];
+      const b = loop[(i + 1) % loop.length];
+      if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y)) {
+        crossings.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
+      }
+    }
+    if (crossings.length < 2) return 0;
+    return Math.max(...crossings) - Math.min(...crossings);
+  };
+
+  const topY = Math.min(layout.nodes.c1.y, layout.nodes.s1.y);
+  const bottomY = layout.nodes.g1.y;
+  for (const ratio of [1 / 3, 1 / 2, 2 / 3]) {
+    const y = topY + (bottomY - topY) * ratio;
+    assert.ok(
+      widthAt(y) > 180,
+      `三角形の内側が細くくびれています (y=${y}: width=${widthAt(y)})`,
+    );
+  }
+});
+
+test("世帯の囲みはメンバー間の辺も直線にならず曲線になる", () => {
+  const members = [
+    { x: 0, y: 0 },
+    { x: 170, y: 0 },
+    { x: 85, y: 150 },
+  ];
+  const outline = buildHouseholdOutline(members, [], {
+    minX: -500,
+    minY: -500,
+    maxX: 700,
+    maxY: 700,
+  });
+  const loop = outline.loops[0];
+  assert.ok(loop);
+  const upper = loop
+    .filter((p) => p.x >= 40 && p.x <= 130 && p.y < 0)
+    .sort((a, b) => a.x - b.x);
+  assert.ok(upper.length >= 3);
+  const a = upper[0];
+  const b = upper[upper.length - 1];
+  const chordLengthSq = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  let maxDeviation = 0;
+  for (const p of upper) {
+    const t =
+      ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / chordLengthSq;
+    const projected = {
+      x: a.x + t * (b.x - a.x),
+      y: a.y + t * (b.y - a.y),
+    };
+    maxDeviation = Math.max(
+      maxDeviation,
+      Math.hypot(p.x - projected.x, p.y - projected.y),
+    );
+  }
+  assert.ok(
+    maxDeviation > 2,
+    `辺が直線に近すぎます (chord からのずれ: ${maxDeviation})`,
+  );
+
+  let maxTurn = 0;
+  for (let i = 0; i < loop.length; i += 1) {
+    const prev = loop[(i - 1 + loop.length) % loop.length];
+    const current = loop[i];
+    const next = loop[(i + 1) % loop.length];
+    const angleA = Math.atan2(current.y - prev.y, current.x - prev.x);
+    const angleB = Math.atan2(next.y - current.y, next.x - current.x);
+    let turn = Math.abs(angleB - angleA);
+    if (turn > Math.PI) turn = 2 * Math.PI - turn;
+    maxTurn = Math.max(maxTurn, (turn * 180) / Math.PI);
+  }
+  assert.ok(
+    maxTurn < 20,
+    `囲みに角が立ちすぎています (最大の向きの変化: ${maxTurn.toFixed(1)}°)`,
+  );
+});
+
+test("世帯の囲みを描く曲線のアールは44pxより小さくならない", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const cases: Array<{ label: string; members: Point[]; others: Point[] }> =
+    ast.households.map((household) => {
+      const memberIds = new Set(household.members);
+      return {
+        label: household.id,
+        members: household.members
+          .map((id) => layout.nodes[id])
+          .filter(Boolean)
+          .map((node) => ({ x: node.x, y: node.y })),
+        others: Object.entries(layout.nodes)
+          .filter(([id]) => !memberIds.has(id))
+          .map(([, node]) => ({ x: node.x, y: node.y })),
+      };
+    });
+  cases.push(
+    {
+      label: "単独メンバー",
+      members: [{ x: 0, y: 0 }],
+      others: [],
+    },
+    {
+      label: "3人メンバー",
+      members: [
+        { x: 0, y: 0 },
+        { x: 170, y: 0 },
+        { x: 85, y: 150 },
+      ],
+      others: [],
+    },
+    {
+      label: "非メンバーを避ける囲み",
+      members: [
+        { x: 0, y: 0 },
+        { x: 170, y: 0 },
+      ],
+      others: [{ x: 85, y: 90 }],
+    },
+  );
+
+  for (const { label, members, others } of cases) {
+    const outline = buildHouseholdOutline(members, others, {
+      minX: -600,
+      minY: -600,
+      maxX: 900,
+      maxY: 900,
+    });
+    const loops = sampleSvgSubpaths(outline.path, 48);
+    assert.equal(loops.length, outline.path.match(/\bZ\b/g)?.length ?? 0);
+    for (const loop of loops) {
+      const radius = minimumCurveRadius(loop);
+      assert.ok(
+        radius >= 44,
+        `${label}: 曲線のアールが小さすぎます (最小半径: ${radius.toFixed(2)}px)`,
+      );
+    }
+  }
+});
+
+test("隣接する世帯の囲みは重ならず、広がりすぎない", () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const layout = computeLayout(ast);
+  const loopsByHousehold = new Map<string, ReturnType<typeof buildHouseholdOutline>["loops"]>();
+  for (const household of ast.households) {
+    const memberIds = new Set(household.members);
+    const members = household.members
+      .map((id) => layout.nodes[id])
+      .filter(Boolean)
+      .map((node) => ({ x: node.x, y: node.y }));
+    const others = Object.entries(layout.nodes)
+      .filter(([id]) => !memberIds.has(id))
+      .map(([, node]) => ({ x: node.x, y: node.y }));
+    const outline = buildHouseholdOutline(members, others, {
+      minX: 50,
+      minY: 50,
+      maxX: layout.width - 50,
+      maxY: layout.height - 162,
+    });
+    assert.equal(outline.loops.length, 1);
+    loopsByHousehold.set(household.id, outline.loops);
+  }
+
+  const mainLoops = loopsByHousehold.get("h_main");
+  const sonLoops = loopsByHousehold.get("h_son");
+  assert.ok(mainLoops && sonLoops);
+  const cross = (a: Point, b: Point, c: Point): number =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const segmentsCross = (a: Point, b: Point, c: Point, d: Point): boolean => {
+    const d1 = cross(a, b, c);
+    const d2 = cross(a, b, d);
+    const d3 = cross(c, d, a);
+    const d4 = cross(c, d, b);
+    return (
+      ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+      ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+    );
+  };
+  for (const mainLoop of mainLoops) {
+    for (const sonLoop of sonLoops) {
+      for (let i = 0; i < mainLoop.length; i += 1) {
+        const a = mainLoop[i];
+        const b = mainLoop[(i + 1) % mainLoop.length];
+        for (let j = 0; j < sonLoop.length; j += 1) {
+          const c = sonLoop[j];
+          const d = sonLoop[(j + 1) % sonLoop.length];
+          assert.ok(
+            !segmentsCross(a, b, c, d),
+            "隣接する世帯の囲みが交差しています",
+          );
+        }
+      }
+      for (const point of mainLoop) {
+        assert.equal(
+          isInsideEvenOdd(point, sonLoops),
+          false,
+          "隣接する世帯の囲みが重なっています",
+        );
+      }
+      for (const point of sonLoop) {
+        assert.equal(
+          isInsideEvenOdd(point, mainLoops),
+          false,
+          "隣接する世帯の囲みが重なっています",
+        );
+      }
+    }
+  }
+});
+
+test("世帯の囲みは非メンバーの人物記号から広めの余白を空けて避ける", () => {
+  const members = [
+    { x: 0, y: 0 },
+    { x: 170, y: 0 },
+  ];
+  const others = [{ x: 85, y: 90 }];
+  const outline = buildHouseholdOutline(members, others, {
+    minX: -500,
+    minY: -500,
+    maxX: 700,
+    maxY: 700,
+  });
+  assert.ok(outline.loops.length >= 1);
+  for (const loop of outline.loops) {
+    for (const point of loop) {
+      const gap = Math.hypot(point.x - others[0].x, point.y - others[0].y);
+      assert.ok(gap >= 60, `非メンバーとの余白が不足しています (${gap})`);
+    }
+  }
+  for (const member of members) {
+    assert.equal(
+      isInsideEvenOdd(member, outline.loops),
+      true,
+      "メンバーが囲みの外に出ています",
+    );
+  }
+  assert.equal(
+    isInsideEvenOdd(others[0], outline.loops),
+    false,
+    "非メンバーが囲みの内側に含まれています",
   );
 });
 

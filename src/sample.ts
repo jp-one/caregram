@@ -22,7 +22,7 @@ households:
     label: "同居世帯"
   - id: h_son
     kind: household
-    members: [c1, s1]
+    members: [c1, s1, g1]
     style: dashed
     label: "長男世帯"
 

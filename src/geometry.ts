@@ -45,13 +45,23 @@ export interface EcomapRouteOptions {
   wave?: boolean;
 }
 
-const HOUSEHOLD_MEMBER_RADIUS = 58;
-const HOUSEHOLD_CONNECTOR_RADIUS = 26;
-const HOUSEHOLD_EXCLUDE_RADIUS = 42;
+// The outline is built by morphological opening: erode the member envelope,
+// then dilate it. Convex corners inherit HOUSEHOLD_OPENING_RADIUS, leaving a
+// margin above the 44px minimum curve radius after smoothing and spline output.
+const HOUSEHOLD_ENVELOPE_RADIUS = 44;
+const HOUSEHOLD_OPENING_RADIUS = 50;
+const HOUSEHOLD_EXCLUDE_RADIUS = 70;
+const HOUSEHOLD_EDGE_BULGE_MAX = 28;
+const HOUSEHOLD_ENDPAD_MAX = 14;
+const HOUSEHOLD_SPLINE_SAMPLES = 8;
 const HOUSEHOLD_GRID_STEP = 6;
+const HOUSEHOLD_DENSE_STEP = 2;
+const HOUSEHOLD_SMOOTH_WIDTH = 6;
+const HOUSEHOLD_OUTPUT_SPACING = 4;
 
-function fmt(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
+function fmt(value: number, precision = 1): string {
+  const factor = 10 ** precision;
+  const rounded = Math.round(value * factor) / factor;
   return Object.is(rounded, -0) ? "0" : String(rounded);
 }
 
@@ -136,19 +146,21 @@ export function catmullRomPath(
   points: Point[],
   closed: boolean,
   endpoints?: { start: Point; end: Point },
+  precision = 1,
 ): string {
+  const f = (value: number): string => fmt(value, precision);
   const n = points.length;
   if (n === 0) return "";
-  if (n === 1) return `M ${fmt(points[0].x)} ${fmt(points[0].y)}`;
+  if (n === 1) return `M ${f(points[0].x)} ${f(points[0].y)}`;
   if (n === 2) {
-    return `M ${fmt(points[0].x)} ${fmt(points[0].y)} Q ${fmt(
+    return `M ${f(points[0].x)} ${f(points[0].y)} Q ${f(
       (points[0].x + points[1].x) / 2,
-    )} ${fmt((points[0].y + points[1].y) / 2)} ${fmt(points[1].x)} ${fmt(
+    )} ${f((points[0].y + points[1].y) / 2)} ${f(points[1].x)} ${f(
       points[1].y,
     )}`;
   }
 
-  const parts: string[] = [`M ${fmt(points[0].x)} ${fmt(points[0].y)}`];
+  const parts: string[] = [`M ${f(points[0].x)} ${f(points[0].y)}`];
   const segments = closed ? n : n - 1;
   for (let i = 0; i < segments; i += 1) {
     const p0 = closed
@@ -183,9 +195,9 @@ export function catmullRomPath(
       }
     }
     parts.push(
-      `C ${fmt(c1.x)} ${fmt(c1.y)} ${fmt(c2.x)} ${fmt(c2.y)} ${fmt(
+      `C ${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(
         p2.x,
-      )} ${fmt(p2.y)}`,
+      )} ${f(p2.y)}`,
     );
   }
   if (closed) parts.push("Z");
@@ -228,130 +240,229 @@ function resampleClosedLoop(points: Point[], spacing: number): Point[] {
   return result;
 }
 
-function minimumSpanningTree(
-  points: Point[],
-): Array<[number, number]> {
-  const edges: Array<[number, number]> = [];
-  if (points.length <= 1) return edges;
-  const used = new Array(points.length).fill(false);
-  const best = new Array<number>(points.length).fill(Infinity);
-  const parent = new Array<number>(points.length).fill(-1);
-  best[0] = 0;
-  for (let step = 0; step < points.length; step += 1) {
-    let current = -1;
-    for (let i = 0; i < points.length; i += 1) {
-      if (!used[i] && (current === -1 || best[i] < best[current])) current = i;
-    }
-    if (current === -1) break;
-    used[current] = true;
-    if (parent[current] !== -1) edges.push([parent[current], current]);
-    for (let i = 0; i < points.length; i += 1) {
-      if (used[i]) continue;
-      const d = distance(points[current], points[i]);
-      if (d < best[i]) {
-        best[i] = d;
-        parent[i] = current;
-      }
-    }
+function smoothClosedLoop(points: Point[], sigma: number): Point[] {
+  if (points.length < 3 || sigma <= 0) return points;
+  const radius = Math.max(1, Math.ceil(sigma * 2.5));
+  const weights: number[] = [];
+  let weightSum = 0;
+  for (let i = -radius; i <= radius; i += 1) {
+    const w = Math.exp(-(i * i) / (2 * sigma * sigma));
+    weights.push(w);
+    weightSum += w;
   }
-  return edges;
+  const n = points.length;
+  const result: Point[] = [];
+  for (let i = 0; i < n; i += 1) {
+    let x = 0;
+    let y = 0;
+    for (let k = -radius; k <= radius; k += 1) {
+      const point = points[(i + k + n) % n];
+      const w = weights[k + radius] / weightSum;
+      x += point.x * w;
+      y += point.y * w;
+    }
+    result.push({ x, y });
+  }
+  return result;
 }
 
-function routeConnector(
-  a: Point,
-  b: Point,
-  others: Point[],
-  bounds: Rect,
+function convexHull(points: Point[]): Point[] {
+  const unique: Point[] = [];
+  for (const point of points) {
+    if (!unique.some((p) => p.x === point.x && p.y === point.y)) {
+      unique.push(point);
+    }
+  }
+  if (unique.length <= 2) return unique;
+  const sorted = [...unique].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point, a: Point, b: Point): number =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: Point[] = [];
+  for (const point of sorted) {
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0
+    ) {
+      lower.pop();
+    }
+    lower.push(point);
+  }
+  const upper: Point[] = [];
+  for (let i = sorted.length - 1; i >= 0; i -= 1) {
+    const point = sorted[i];
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0
+    ) {
+      upper.pop();
+    }
+    upper.push(point);
+  }
+  lower.pop();
+  upper.pop();
+  return [...lower, ...upper];
+}
+
+function sampleClosedCatmullRom(
+  points: Point[],
+  samplesPerSegment: number,
 ): Point[] {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  if (len < 1) return [a, b];
-  const nx = -dy / len;
-  const ny = dx / len;
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-
-  const candidates: Point[][] = [[a, b]];
-  const offsets = [85, 115, 150, 190, 235];
-  for (const side of [1, -1]) {
-    for (const offset of offsets) {
-      candidates.push([
-        a,
-        { x: mx + nx * side * offset, y: my + ny * side * offset },
-        b,
-      ]);
+  const n = points.length;
+  if (n < 3) return points;
+  const result: Point[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const p0 = points[(i - 1 + n) % n];
+    const p1 = points[i];
+    const p2 = points[(i + 1) % n];
+    const p3 = points[(i + 2) % n];
+    const c1 = {
+      x: p1.x + (p2.x - p0.x) / 6,
+      y: p1.y + (p2.y - p0.y) / 6,
+    };
+    const c2 = {
+      x: p2.x - (p3.x - p1.x) / 6,
+      y: p2.y - (p3.y - p1.y) / 6,
+    };
+    for (let s = 0; s < samplesPerSegment; s += 1) {
+      result.push(cubicPoint(p1, c1, c2, p2, s / samplesPerSegment));
     }
   }
+  return result;
+}
 
-  const requiredClearance =
-    HOUSEHOLD_CONNECTOR_RADIUS + HOUSEHOLD_EXCLUDE_RADIUS + 4;
+function buildEnvelopeSkeleton(hull: Point[]): Point[] {
+  if (hull.length < 2) return hull;
+  if (hull.length === 2) {
+    const [a, b] = hull;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+    const bulge = Math.min(HOUSEHOLD_EDGE_BULGE_MAX, len * 0.16);
+    const endPad = Math.min(HOUSEHOLD_ENDPAD_MAX, len * 0.08);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const control: Point[] = [
+      { x: a.x - ux * endPad, y: a.y - uy * endPad },
+      { x: mid.x + nx * bulge, y: mid.y + ny * bulge },
+      { x: b.x + ux * endPad, y: b.y + uy * endPad },
+      { x: mid.x - nx * bulge, y: mid.y - ny * bulge },
+    ];
+    return sampleClosedCatmullRom(control, HOUSEHOLD_SPLINE_SAMPLES);
+  }
+  const control: Point[] = [];
+  for (let i = 0; i < hull.length; i += 1) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const bulge = Math.min(HOUSEHOLD_EDGE_BULGE_MAX, len * 0.16);
+    const nx = dy / len;
+    const ny = -dx / len;
+    control.push(a);
+    control.push({
+      x: (a.x + b.x) / 2 + nx * bulge,
+      y: (a.y + b.y) / 2 + ny * bulge,
+    });
+  }
+  return sampleClosedCatmullRom(control, HOUSEHOLD_SPLINE_SAMPLES);
+}
 
-  const score = (polyline: Point[]): number => {
-    let total = 0;
-    for (let i = 0; i < polyline.length - 1; i += 1) {
-      total += distance(polyline[i], polyline[i + 1]);
-      for (const other of others) {
-        const d = distancePointToSegment(other, polyline[i], polyline[i + 1]);
-        if (d < requiredClearance) {
-          total += (requiredClearance - d) * 2000;
-        }
-      }
-    }
-    for (const point of polyline) {
-      if (
-        point.x < bounds.minX ||
-        point.x > bounds.maxX ||
-        point.y < bounds.minY ||
-        point.y > bounds.maxY
-      ) {
-        total += 1_000_000;
-      }
-    }
-    return total;
-  };
-
-  let best = candidates[0];
-  let bestScore = score(best);
-  for (let i = 1; i < candidates.length; i += 1) {
-    const candidateScore = score(candidates[i]);
-    if (candidateScore < bestScore) {
-      best = candidates[i];
-      bestScore = candidateScore;
+function pointInPolygon(p: Point, polygon: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i];
+    const b = polygon[j];
+    if (
+      a.y > p.y !== b.y > p.y &&
+      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
     }
   }
-  return best;
+  return inside;
+}
+
+function signedDistanceToClosedLoop(p: Point, loop: Point[]): number {
+  let minDistance = Infinity;
+  for (let i = 0; i < loop.length; i += 1) {
+    minDistance = Math.min(
+      minDistance,
+      distancePointToSegment(p, loop[i], loop[(i + 1) % loop.length]),
+    );
+  }
+  return pointInPolygon(p, loop) ? -minDistance : minDistance;
+}
+
+function signedDistanceToLoops(p: Point, loops: Point[][]): number {
+  let minDistance = Infinity;
+  let inside = false;
+  for (const loop of loops) {
+    for (let i = 0; i < loop.length; i += 1) {
+      minDistance = Math.min(
+        minDistance,
+        distancePointToSegment(p, loop[i], loop[(i + 1) % loop.length]),
+      );
+    }
+    if (pointInPolygon(p, loop)) inside = !inside;
+  }
+  if (!isFinite(minDistance)) return minDistance;
+  return inside ? -minDistance : minDistance;
 }
 
 interface FieldSample {
   inside: (x: number, y: number) => number;
 }
 
-function buildHouseholdField(
-  members: Point[],
+function buildErodedHouseholdField(
+  hull: Point[],
   others: Point[],
-  connectors: Point[][],
+  erosionRadius: number,
 ): FieldSample {
-  const segments: Array<[Point, Point]> = [];
-  for (const connector of connectors) {
-    for (let i = 0; i < connector.length - 1; i += 1) {
-      segments.push([connector[i], connector[i + 1]]);
-    }
-  }
-
+  const skeleton = buildEnvelopeSkeleton(hull);
+  const inwardOffset = erosionRadius - HOUSEHOLD_ENVELOPE_RADIUS;
   return {
     inside: (x: number, y: number): number => {
       const p = { x, y };
-      let signed = Infinity;
-      for (const member of members) {
-        signed = Math.min(signed, distance(p, member) - HOUSEHOLD_MEMBER_RADIUS);
-      }
-      for (const [a, b] of segments) {
-        signed = Math.min(
+      let signed =
+        skeleton.length >= 3
+          ? signedDistanceToClosedLoop(p, skeleton) + inwardOffset
+          : Infinity;
+      for (const other of others) {
+        signed = Math.max(
           signed,
-          distancePointToSegment(p, a, b) - HOUSEHOLD_CONNECTOR_RADIUS,
+          HOUSEHOLD_EXCLUDE_RADIUS + erosionRadius - distance(p, other),
         );
       }
+      return signed;
+    },
+  };
+}
+
+function buildDilatedHouseholdField(
+  erodedLoops: Point[][],
+  dilationRadius: number,
+): FieldSample {
+  return {
+    inside: (x: number, y: number): number => {
+      return (
+        signedDistanceToLoops({ x, y }, erodedLoops) - dilationRadius
+      );
+    },
+  };
+}
+
+function buildSingleMemberField(
+  center: Point,
+  others: Point[],
+): FieldSample {
+  return {
+    inside: (x: number, y: number): number => {
+      const p = { x, y };
+      let signed = distance(p, center) - HOUSEHOLD_OPENING_RADIUS;
       for (const other of others) {
         signed = Math.max(
           signed,
@@ -580,24 +691,18 @@ function marchingSquares(
 export function buildHouseholdOutline(
   members: Point[],
   others: Point[],
-  bounds: Rect,
+  _bounds: Rect,
 ): HouseholdOutline {
   if (members.length === 0) {
     return { path: "", loops: [], labelPoint: { x: 0, y: 0 } };
   }
 
-  const edges = minimumSpanningTree(members);
-  const connectors: Point[][] = edges.map(([a, b]) =>
-    routeConnector(members[a], members[b], others, bounds),
-  );
-
-  const rawPoints: Point[] = [...members];
-  for (const connector of connectors) rawPoints.push(...connector);
-  let minX = Math.min(...rawPoints.map((p) => p.x));
-  let maxX = Math.max(...rawPoints.map((p) => p.x));
-  let minY = Math.min(...rawPoints.map((p) => p.y));
-  let maxY = Math.max(...rawPoints.map((p) => p.y));
-  const padding = HOUSEHOLD_MEMBER_RADIUS + 16;
+  let minX = Math.min(...members.map((p) => p.x));
+  let maxX = Math.max(...members.map((p) => p.x));
+  let minY = Math.min(...members.map((p) => p.y));
+  let maxY = Math.max(...members.map((p) => p.y));
+  const padding =
+    HOUSEHOLD_ENVELOPE_RADIUS + HOUSEHOLD_EDGE_BULGE_MAX + 16;
   minX -= padding;
   maxX += padding;
   minY -= padding;
@@ -607,13 +712,40 @@ export function buildHouseholdOutline(
   maxX = Math.ceil(maxX / HOUSEHOLD_GRID_STEP) * HOUSEHOLD_GRID_STEP;
   maxY = Math.ceil(maxY / HOUSEHOLD_GRID_STEP) * HOUSEHOLD_GRID_STEP;
 
-  const field = buildHouseholdField(members, others, connectors);
+  const hull = convexHull(members);
+  const fieldBounds = { minX, minY, maxX, maxY };
+  let field: FieldSample;
+  if (hull.length === 1) {
+    field = buildSingleMemberField(hull[0], others);
+  } else {
+    const erodedField = buildErodedHouseholdField(
+      hull,
+      others,
+      HOUSEHOLD_OPENING_RADIUS,
+    );
+    const erodedLoops = marchingSquares(
+      erodedField,
+      fieldBounds,
+      HOUSEHOLD_GRID_STEP,
+    );
+    field = buildDilatedHouseholdField(
+      erodedLoops,
+      HOUSEHOLD_OPENING_RADIUS,
+    );
+  }
   const rawLoops = marchingSquares(
     field,
-    { minX, minY, maxX, maxY },
+    fieldBounds,
     HOUSEHOLD_GRID_STEP,
   );
-  const loops = rawLoops.map((loop) => resampleClosedLoop(loop, 10));
+  const loops = rawLoops.map((loop) => {
+    const dense = resampleClosedLoop(loop, HOUSEHOLD_DENSE_STEP);
+    const smoothed = smoothClosedLoop(
+      dense,
+      HOUSEHOLD_SMOOTH_WIDTH / HOUSEHOLD_DENSE_STEP,
+    );
+    return resampleClosedLoop(smoothed, HOUSEHOLD_OUTPUT_SPACING);
+  });
   loops.sort((a, b) => {
     const ay = Math.min(...a.map((p) => p.y));
     const by = Math.min(...b.map((p) => p.y));
@@ -641,7 +773,9 @@ export function buildHouseholdOutline(
   }
 
   return {
-    path: loops.map((loop) => catmullRomPath(loop, true)).join(" "),
+    path: loops
+      .map((loop) => catmullRomPath(loop, true, undefined, 5))
+      .join(" "),
     loops,
     labelPoint: { x: topPoint.x, y: topPoint.y - 6 },
   };
