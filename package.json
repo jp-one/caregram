@@ -1,7 +1,7 @@
 {
   "name": "caregram",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "author": "jp-one (https://github.com/jp-one)",
   "homepage": "https://github.com/jp-one/caregram",
@@ -20,9 +20,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.18",
-    "typescript": "^5.7.0",
-    "vite": "^6.0.0"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "@expo-google-fonts/noto-sans-jp": "^0.4.4",
