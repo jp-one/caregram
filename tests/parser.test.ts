@@ -1176,7 +1176,7 @@ ecomaps:
   assert.ok(!svgWithEcomap.includes("基準日:"));
 });
 
-test("ID と作成日を左下に描画する", () => {
+test("ID と作成日を左下に描画し、SVG の余白を詰めた正方形にする", () => {
   const { ast } = parseCaregram(`
 meta:
   case_id: CASE-042
@@ -1184,14 +1184,94 @@ meta:
 persons:
   p1: { sex: F }
 `);
-  const layout = computeLayout(ast);
   const svg = renderCaregramSVG(ast);
+  const vbMatch = /viewBox="([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)"/.exec(svg);
+  assert.ok(vbMatch, "viewBox が見つかりません");
+  const vbX = Number(vbMatch[1]);
+  const vbY = Number(vbMatch[2]);
+  const vbW = Number(vbMatch[3]);
+  const vbH = Number(vbMatch[4]);
+  assert.equal(vbW, vbH);
+  assert.ok(vbW < 640, `余白が詰められていません (${vbW})`);
+
   const match = /<text x="([^"]+)" y="([^"]+)"[^>]*>ID: CASE-042  \|  作成日: 2026-12-28<\/text>/.exec(
     svg,
   );
   assert.ok(match, "ID と作成日のテキストが見つかりません");
-  assert.equal(Number(match[1]), 20);
-  assert.equal(Number(match[2]), layout.height - 16);
+  assert.ok(Math.abs(Number(match[1]) - (vbX + 16)) < 0.2);
+  assert.ok(Math.abs(Number(match[2]) - (vbY + vbH - 14)) < 0.2);
+
+  // 小さな夫婦図でも余白を詰めて幅を最大限使う
+  const coupleSvg = renderCaregramSVG(
+    parseCaregram(`
+persons:
+  p1: { sex: F, age: 80, self: true, kinship: "本人" }
+  p2: { sex: M, age: 82, kinship: "夫" }
+relations:
+  - { type: married, from: [p2], to: [p1] }
+`).ast,
+  );
+  const coupleVb = /viewBox="[\d.-]+ [\d.-]+ ([\d.-]+) ([\d.-]+)"/.exec(
+    coupleSvg,
+  );
+  assert.ok(coupleVb);
+  assert.equal(coupleVb[1], coupleVb[2]);
+  assert.ok(Number(coupleVb[1]) < 300, `夫婦図の余白が大きすぎます (${coupleVb[1]})`);
+});
+
+test("DSL の meta.show で meta 情報の出力を切り替えられる", () => {
+  const defaultAst = parseCaregram(`
+meta:
+  case_id: CASE-042
+  as_of: 2026-12-28
+persons:
+  p1: { sex: F }
+`).ast;
+  const hiddenAst = parseCaregram(`
+meta:
+  case_id: CASE-042
+  as_of: 2026-12-28
+  show: false
+persons:
+  p1: { sex: F }
+`).ast;
+  const shownAst = parseCaregram(`
+meta:
+  case_id: CASE-042
+  as_of: 2026-12-28
+  show: true
+persons:
+  p1: { sex: F }
+`).ast;
+
+  assert.equal(defaultAst.showMeta, true);
+  assert.equal(hiddenAst.showMeta, false);
+  assert.equal(shownAst.showMeta, true);
+
+  const withMeta = renderCaregramSVG(shownAst);
+  const withoutMeta = renderCaregramSVG(hiddenAst);
+  assert.ok(renderCaregramSVG(defaultAst).includes("ID: CASE-042"));
+  assert.ok(withMeta.includes("ID: CASE-042"));
+  assert.ok(withMeta.includes("作成日: 2026-12-28"));
+  assert.ok(!withoutMeta.includes("ID: CASE-042"));
+  assert.ok(!withoutMeta.includes("作成日: 2026-12-28"));
+
+  const sizeWith = Number(/viewBox="[\d.-]+ [\d.-]+ ([\d.-]+)/.exec(withMeta)?.[1]);
+  const sizeWithout = Number(/viewBox="[\d.-]+ [\d.-]+ ([\d.-]+)/.exec(withoutMeta)?.[1]);
+  assert.ok(sizeWithout < sizeWith, `meta 非表示で余白が縮小されていません (${sizeWithout} >= ${sizeWith})`);
+
+  assert.throws(
+    () =>
+      parseCaregram(`
+meta:
+  show: "false"
+persons:
+  p1: { sex: F }
+`),
+    (err: unknown) =>
+      err instanceof CaregramParseError &&
+      err.errors.some((e) => e.startsWith("meta.show:")),
+  );
 });
 
 test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {

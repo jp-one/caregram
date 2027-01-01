@@ -22,6 +22,10 @@ const KINSHIP_BASE_FONT_SIZE = 12.0;
 const KINSHIP_DOUBLE_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.2;
 const KINSHIP_COMPACT_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.0;
 const KINSHIP_FIT_MARGIN = 6;
+const CONTENT_PADDING = 16;
+const META_MARGIN_X = 16;
+const META_BOTTOM_BASELINE = 14;
+const META_CLEARANCE = 30;
 
 function esc(value: string): string {
   return value
@@ -80,12 +84,24 @@ const ECOMAP_STYLES: Record<EcomapLine, { width: number; dash: string }> = {
   abuse: { width: 2, dash: "" },
 };
 
-function ecomapNoteLabel(note: string, point: Point): string {
+function ecomapNoteRect(note: string, point: Point): Rect {
   const width = Math.max(24, [...note].length * 11 + 10);
   const height = 16;
+  return {
+    minX: point.x - width / 2,
+    maxX: point.x + width / 2,
+    minY: point.y - height / 2,
+    maxY: point.y + height / 2,
+  };
+}
+
+function ecomapNoteLabel(note: string, point: Point): string {
+  const rect = ecomapNoteRect(note, point);
+  const width = rect.maxX - rect.minX;
+  const height = rect.maxY - rect.minY;
   return [
     `<g>`,
-    `<rect x="${f(point.x - width / 2)}" y="${f(point.y - height / 2)}" width="${f(width)}" height="${f(height)}" rx="3" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de" stroke-width="0.6" />`,
+    `<rect x="${f(rect.minX)}" y="${f(rect.minY)}" width="${f(width)}" height="${f(height)}" rx="3" fill="#ffffff" fill-opacity="0.92" stroke="#d0d7de" stroke-width="0.6" />`,
     `<text x="${f(point.x)}" y="${f(point.y + 3.5)}" text-anchor="middle" font-size="10.5" fill="#57606a">${esc(note)}</text>`,
     `</g>`,
   ].join("");
@@ -329,9 +345,11 @@ function renderEcomaps(
   ast: CaregramAST,
   layout: LayoutResult,
   relationSegments: RelationSegment[],
-): { lines: string[]; labels: string[] } {
+): { lines: string[]; labels: string[]; points: Point[]; noteRects: Rect[] } {
   const lines: string[] = [];
   const labels: string[] = [];
+  const points: Point[] = [];
+  const noteRects: Rect[] = [];
   const bounds = {
     minX: 8,
     maxX: Math.max(8, layout.width - 8),
@@ -376,6 +394,7 @@ function renderEcomaps(
     });
     if (!route) return;
     existingRoutes.push(route.samples);
+    points.push(...route.samples);
 
     const isRed = ec.line === "conflict" || ec.line === "abuse";
     const style = ECOMAP_STYLES[ec.line];
@@ -402,26 +421,71 @@ function renderEcomaps(
         noteT,
       );
       labels.push(ecomapNoteLabel(ec.note, notePoint));
+      noteRects.push(ecomapNoteRect(ec.note, notePoint));
     }
   });
 
-  return { lines, labels };
+  return { lines, labels, points, noteRects };
+}
+
+function emptyBounds(): Rect {
+  return {
+    minX: Infinity,
+    maxX: -Infinity,
+    minY: Infinity,
+    maxY: -Infinity,
+  };
+}
+
+function expandPoint(bounds: Rect, x: number, y: number, pad = 0): void {
+  if (x - pad < bounds.minX) bounds.minX = x - pad;
+  if (x + pad > bounds.maxX) bounds.maxX = x + pad;
+  if (y - pad < bounds.minY) bounds.minY = y - pad;
+  if (y + pad > bounds.maxY) bounds.maxY = y + pad;
+}
+
+function expandRect(bounds: Rect, rect: Rect): void {
+  if (rect.minX < bounds.minX) bounds.minX = rect.minX;
+  if (rect.maxX > bounds.maxX) bounds.maxX = rect.maxX;
+  if (rect.minY < bounds.minY) bounds.minY = rect.minY;
+  if (rect.maxY > bounds.maxY) bounds.maxY = rect.maxY;
+}
+
+function expandCubicPath(bounds: Rect, d: string, pad = 0): void {
+  const tokens = d.match(/[MCZ]|-?\d+(?:\.\d+)?/g);
+  if (!tokens) return;
+  let i = 0;
+  let cur: Point | null = null;
+  while (i < tokens.length) {
+    const token = tokens[i];
+    if (token === "M") {
+      cur = { x: Number(tokens[i + 1]), y: Number(tokens[i + 2]) };
+      expandPoint(bounds, cur.x, cur.y, pad);
+      i += 3;
+    } else if (token === "C" && cur) {
+      i += 1;
+      while (i + 5 < tokens.length && !/^[MCZ]$/.test(tokens[i])) {
+        const c1 = { x: Number(tokens[i]), y: Number(tokens[i + 1]) };
+        const c2 = { x: Number(tokens[i + 2]), y: Number(tokens[i + 3]) };
+        const p3 = { x: Number(tokens[i + 4]), y: Number(tokens[i + 5]) };
+        for (let step = 1; step <= 8; step += 1) {
+          const pt = cubicPoint(cur, c1, c2, p3, step / 8);
+          expandPoint(bounds, pt.x, pt.y, pad);
+        }
+        cur = p3;
+        i += 6;
+      }
+    } else {
+      i += 1;
+    }
+  }
 }
 
 export function renderCaregramSVG(ast: CaregramAST): string {
+  const showMeta = ast.showMeta;
   const layout = computeLayout(ast);
-  const parts: string[] = [];
-
-  parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif">`,
-  );
-  parts.push(
-    `<defs>`,
-    `<marker id="cg-arrow-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#24292f" /></marker>`,
-    `<marker id="cg-arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#cf222e" /></marker>`,
-    `</defs>`,
-  );
-  parts.push(`<rect x="0" y="0" width="${layout.width}" height="${layout.height}" fill="#ffffff" />`);
+  const body: string[] = [];
+  const contentBounds = emptyBounds();
 
   // 同居枠・世帯枠（アメーバ状の曲線）
   const householdBounds = {
@@ -442,13 +506,24 @@ export function renderCaregramSVG(ast: CaregramAST): string {
       .map(([, node]) => ({ x: node.x, y: node.y }));
     const outline = buildHouseholdOutline(members, others, householdBounds);
     if (!outline.path) continue;
+    expandCubicPath(contentBounds, outline.path, 1.5);
     const dash =
       box.household.style === "solid" ? "" : ' stroke-dasharray="6 4"';
-    parts.push(
+    body.push(
       `<path data-role="household" data-id="${esc(box.household.id)}" d="${outline.path}" fill="${esc(box.household.fill)}" fill-rule="evenodd" stroke="#57606a" stroke-width="1.5"${dash} />`,
     );
     if (box.household.label) {
-      parts.push(
+      expandRect(
+        contentBounds,
+        centeredTextRect(
+          box.household.label,
+          outline.labelPoint.x,
+          outline.labelPoint.y,
+          11,
+          0,
+        ),
+      );
+      body.push(
         `<text x="${f(outline.labelPoint.x)}" y="${f(outline.labelPoint.y)}" text-anchor="middle" font-size="11" fill="#57606a" font-weight="600">${esc(box.household.label)}</text>`,
       );
     }
@@ -456,29 +531,105 @@ export function renderCaregramSVG(ast: CaregramAST): string {
 
   // ジェノグラム関係線
   const relations = renderRelations(ast, layout);
-  parts.push(...relations.parts);
+  body.push(...relations.parts);
+  for (const seg of relations.segments) {
+    expandPoint(contentBounds, seg.a.x, seg.a.y, 2);
+    expandPoint(contentBounds, seg.b.x, seg.b.y, 2);
+  }
 
   // エコマップ関係線（人物ノードの下に敷く）
   const ecomaps = renderEcomaps(ast, layout, relations.segments);
-  parts.push(...ecomaps.lines);
+  body.push(...ecomaps.lines);
+  for (const pt of ecomaps.points) {
+    expandPoint(contentBounds, pt.x, pt.y, 4);
+  }
 
   // 人物ノード
   for (const person of Object.values(ast.persons)) {
     const pos = layout.nodes[person.id];
     if (!pos) continue;
-    parts.push(...renderPerson(person, pos));
+    body.push(...renderPerson(person, pos));
+    const symbolRadius = person.self ? PERSON_RADIUS + 6 : PERSON_RADIUS + 2;
+    expandPoint(contentBounds, pos.x - symbolRadius, pos.y - symbolRadius);
+    expandPoint(contentBounds, pos.x + symbolRadius, pos.y + symbolRadius);
+    const keyMark = keyPersonMark(person.roles);
+    if (keyMark) {
+      expandRect(
+        contentBounds,
+        centeredTextRect(
+          keyMark,
+          pos.x + PERSON_RADIUS + 8,
+          pos.y - PERSON_RADIUS - 2,
+          14,
+          0,
+        ),
+      );
+    }
+    const showLabel = showsPersonLabel(person);
+    if (showLabel) {
+      expandRect(
+        contentBounds,
+        centeredTextRect(person.label, pos.x, pos.y + PERSON_RADIUS + 18, 12, 0),
+      );
+    }
+    const subInfo = personSubInfo(person);
+    if (subInfo) {
+      const baseY = pos.y + PERSON_RADIUS + (showLabel ? 33 : 18);
+      expandRect(contentBounds, centeredTextRect(subInfo, pos.x, baseY, 10.5, 0));
+    }
   }
 
   // エコマップの線沿い説明文
-  parts.push(...ecomaps.labels);
+  body.push(...ecomaps.labels);
+  for (const rect of ecomaps.noteRects) {
+    expandRect(contentBounds, rect);
+  }
 
   // メタ情報フッタ（左下）
   const metaParts: string[] = [];
-  if (ast.meta.case_id) metaParts.push(`ID: ${ast.meta.case_id}`);
-  if (ast.meta.as_of) metaParts.push(`作成日: ${ast.meta.as_of}`);
-  if (metaParts.length > 0) {
+  if (showMeta) {
+    if (ast.meta.case_id) metaParts.push(`ID: ${ast.meta.case_id}`);
+    if (ast.meta.as_of) metaParts.push(`作成日: ${ast.meta.as_of}`);
+  }
+  const metaText = metaParts.join("  |  ");
+  const metaWidth = metaText ? estimateTextWidth(metaText, 12) : 0;
+
+  let viewBoxX = 0;
+  let viewBoxY = 0;
+  let side = Math.max(layout.width, layout.height);
+  if (Number.isFinite(contentBounds.minX)) {
+    const contentW = contentBounds.maxX - contentBounds.minX;
+    const contentH = contentBounds.maxY - contentBounds.minY;
+    side = Math.ceil(
+      Math.max(
+        contentW + CONTENT_PADDING * 2,
+        contentH + CONTENT_PADDING * 2,
+        metaText ? contentH + META_CLEARANCE * 2 : 0,
+        metaText ? metaWidth + META_MARGIN_X * 2 : 0,
+      ),
+    );
+    viewBoxX = (contentBounds.minX + contentBounds.maxX) / 2 - side / 2;
+    viewBoxY = (contentBounds.minY + contentBounds.maxY) / 2 - side / 2;
+  }
+
+  const parts: string[] = [];
+  parts.push(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="${f(viewBoxX)} ${f(viewBoxY)} ${side} ${side}" font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif">`,
+  );
+  parts.push(
+    `<defs>`,
+    `<marker id="cg-arrow-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#24292f" /></marker>`,
+    `<marker id="cg-arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#cf222e" /></marker>`,
+    `</defs>`,
+  );
+  parts.push(
+    `<rect x="${f(viewBoxX)}" y="${f(viewBoxY)}" width="${side}" height="${side}" fill="#ffffff" />`,
+  );
+  parts.push(...body);
+
+  if (metaText) {
     parts.push(
-      `<text x="20" y="${layout.height - 16}" font-size="12" fill="#57606a">${esc(metaParts.join("  |  "))}</text>`,
+      `<text x="${f(viewBoxX + META_MARGIN_X)}" y="${f(viewBoxY + side - META_BOTTOM_BASELINE)}" font-size="12" fill="#57606a">${esc(metaText)}</text>`,
     );
   }
 

@@ -172,6 +172,7 @@ class Validator {
 
 interface RawSection {
   meta: Record<string, string>;
+  showMeta: boolean;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];
@@ -215,8 +216,10 @@ export function parseCaregram(input: string): ParseResult {
     }
   }
 
+  const parsedMeta = parseMeta(v, raw.meta);
   const sections: RawSection = {
-    meta: parseMeta(v, raw.meta),
+    meta: parsedMeta.meta,
+    showMeta: parsedMeta.showMeta,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -235,6 +238,7 @@ export function parseCaregram(input: string): ParseResult {
   const ast: CaregramAST = {
     version: 1,
     meta: sections.meta,
+    showMeta: sections.showMeta,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -245,21 +249,33 @@ export function parseCaregram(input: string): ParseResult {
   return { ast, warnings: v.warnings };
 }
 
-function parseMeta(v: Validator, value: unknown): Record<string, string> {
+function parseMeta(
+  v: Validator,
+  value: unknown,
+): { meta: Record<string, string>; showMeta: boolean } {
   const meta: Record<string, string> = {};
-  if (value === undefined) return meta;
+  let showMeta = true;
+  if (value === undefined) return { meta, showMeta };
   if (!isRecord(value)) {
     v.error("meta", "オブジェクトで指定してください");
-    return meta;
+    return { meta, showMeta };
   }
   for (const [key, item] of Object.entries(value)) {
+    if (key === "show") {
+      if (typeof item !== "boolean") {
+        v.error("meta.show", "true / false で指定してください");
+        continue;
+      }
+      showMeta = item;
+      continue;
+    }
     if (typeof item !== "string") {
       v.error(`meta.${key}`, "文字列で指定してください");
       continue;
     }
     meta[key] = item;
   }
-  return meta;
+  return { meta, showMeta };
 }
 
 function parsePersons(

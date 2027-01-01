@@ -79,6 +79,7 @@ export interface LayoutConstraint {
 export interface CaregramAST {
   version: 1;
   meta: Record<string, string>;
+  showMeta: boolean;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];
