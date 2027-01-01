@@ -1,0 +1,4663 @@
+{
+  "generated_at": "2026-12-29",
+  "description": "日本の医療・福祉分野の公的資料に掲載された、具体的な家族事例のジェノグラム図100件の収集記録。",
+  "scope": {
+    "country": "日本",
+    "fields": [
+      "医療",
+      "介護",
+      "高齢者福祉",
+      "障害者福祉",
+      "生活支援"
+    ],
+    "inclusion": [
+      "人物・続柄・同居/別居・介護状況などが読み取れる具体的な家族事例の図",
+      "日本国内の自治体・都道府県・国・社会福祉協議会が公開した匿名化済み事例",
+      "同一の図が複数事例に使い回されている場合は1件のみ採用"
+    ],
+    "exclusion": [
+      "記号凡例のみの図、空の様式、エコマップ単独の図",
+      "施設従事者による虐待事例のみの資料",
+      "海外事例",
+      "同一画像・実質同一の図の重複"
+    ]
+  },
+  "tag_vocabulary": {
+    "purpose": "資料の用途・事例の支援領域（高齢者虐待対応、障害者虐待対応、ケアマネジメント、身寄りなし支援、記載例など）",
+    "structure": "図から読み取れる世帯構造・家族関係・生活状況（単身世帯、夫婦世帯、三世代世帯、死別、離婚、別居家族、施設入所など）",
+    "symbols": "図で使われている主な記号・表現（本人強調、死亡、婚姻線、同居枠、虐待者/被虐待者ラベル、虐待方向矢印、キーパーソンなど）",
+    "rights": "権利・利用条件の区分（公的機関公開資料、出典明記必須、二次利用条件未確認）"
+  },
+  "rights_policy": "すべての図は日本国内の公的機関・社会福祉協議会がウェブ公開している資料からの引用です。著作権は各発行機関に帰属します。本リポジトリでは出典を明記して調査・設計参考用に保存していますが、画像の二次利用・再配布を行う場合は各発行機関の最新の利用規約・著作権表示に従ってください。権利条件を確認できない場合は画像を再配布せず、出典URLのみを参照してください。",
+  "sources": {
+    "nerima": {
+      "title": "世帯が抱える困りごとに応じた支援事例集",
+      "publisher": "東京都練馬区 福祉部 生活福祉課",
+      "published": "令和6年（2024年）9月",
+      "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+      "material_type": "自治体の相談支援事例集（PDF）",
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。"
+    },
+    "setagaya": {
+      "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+      "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+      "published": "平成22年（2010年）3月",
+      "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_{vol}.pdf",
+      "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）",
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。"
+    },
+    "kanagawa_abuse2": {
+      "title": "養護者による高齢者虐待対応事例集 Vol.2",
+      "publisher": "神奈川県",
+      "published": "平成25年（2013年）3月",
+      "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+      "material_type": "都道府県の高齢者虐待対応事例集（PDF）",
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。"
+    },
+    "aomori": {
+      "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+      "publisher": "青森県 健康福祉部 高齢福祉保険課",
+      "published": "平成21年（2009年）3月",
+      "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+      "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）",
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。"
+    },
+    "kawasaki": {
+      "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+      "publisher": "川崎市",
+      "published": "令和4年（2022年）3月",
+      "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+      "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）",
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。"
+    },
+    "kanagawa_shogaisha": {
+      "title": "障害者虐待対応事例集",
+      "publisher": "神奈川県 保健福祉局 福祉部 障害福祉課",
+      "published": "平成29年（2017年）3月",
+      "url": "https://www.pref.kanagawa.jp/documents/97750/1230252_4456333_misc.pdf",
+      "material_type": "都道府県の障害者虐待対応事例集（PDF）",
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。"
+    },
+    "nagaoka": {
+      "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+      "publisher": "新潟県長岡市",
+      "published": "令和8年（2026年）3月",
+      "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+      "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）",
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。"
+    },
+    "kanagawa_h23": {
+      "title": "養護者による高齢者虐待対応事例集",
+      "publisher": "神奈川県",
+      "published": "平成23年（2011年）8月",
+      "url": "https://www.pref.kanagawa.jp/uploaded/attachment/369358.pdf",
+      "material_type": "都道府県の高齢者虐待対応事例集（PDF）",
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。"
+    },
+    "tateyama": {
+      "title": "館山市高齢者虐待対応マニュアル（第3版）",
+      "publisher": "千葉県館山市（編集：館山市地域包括支援センターたてやま）",
+      "published": "平成29年（2017年）5月",
+      "url": "https://www.city.tateyama.chiba.jp/files/300308977.pdf",
+      "material_type": "自治体の高齢者虐待対応マニュアル（PDF）",
+      "rights_note": "館山市が公開する行政資料からの引用。著作権は館山市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。"
+    },
+    "otaru": {
+      "title": "小樽市 高齢者虐待対応マニュアル 地域包括支援センター・居宅介護事業所編",
+      "publisher": "北海道小樽市",
+      "published": "令和4年（2022年）4月",
+      "url": "https://www.city.otaru.lg.jp/docs/2020110300201/file_contents/koureisyagyakutaimanyuaru.pdf",
+      "material_type": "自治体の高齢者虐待対応マニュアル（PDF）",
+      "rights_note": "小樽市が公開する行政資料からの引用。著作権は小樽市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。"
+    },
+    "mhlw": {
+      "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+      "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+      "published": "平成31年（2019年）3月",
+      "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+      "material_type": "国の障害者福祉推進事業報告書（PDF）",
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。"
+    },
+    "fukushiokayama": {
+      "title": "【演習】アセスメントから居宅サービス計画原案作成 ～Eさん事例（下巻P424～）を活用して～",
+      "publisher": "岡山県社会福祉協議会",
+      "published": "平成29年度（2017年度）実務・更新・再研修資料",
+      "url": "https://www.fukushiokayama.or.jp/files/8715/1754/7926/E.pdf",
+      "material_type": "社会福祉協議会の研修教材（PDF）",
+      "rights_note": "岡山県社会福祉協議会が公開する研修資料からの引用。著作権は同協議会に帰属し、二次利用条件は同協議会の利用条件に従う。"
+    },
+    "imabari": {
+      "title": "～とにかく書こう！ジェノグラムとエコマップ～",
+      "publisher": "今治市・地域包括支援センター主任ケアマネ部会",
+      "published": "Ver.1 2020年3月31日",
+      "url": "https://www.city.imabari.ehime.jp/kaigo/center/yosiki/assessment_siryo02.pdf",
+      "material_type": "自治体のジェノグラム・エコマップ記入例（PDF）",
+      "rights_note": "今治市が公開する行政資料からの引用。著作権は今治市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。"
+    }
+  },
+  "examples": [
+    {
+      "id": "ex-001",
+      "file": "images/ex-001.png",
+      "title": "要支援の80歳代の母と精神疾患のある50歳代の子の世帯",
+      "diagram": "母（要支援2）と子（本人・精神疾患）の2人世帯。父は死亡（黒塗り）。母と子を点線の同居枠で囲み、母の入所後も子が在宅で暮らせるよう支援を検討した事例。",
+      "key": "nerima-01",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 4,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "8050世帯"
+        ],
+        "structure": [
+          "死別",
+          "施設・GH入所",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 363,
+        "height": 384
+      }
+    },
+    {
+      "id": "ex-002",
+      "file": "images/ex-002.png",
+      "title": "親が入所した50歳代の子の世帯",
+      "diagram": "50歳代の子（本人）の単身世帯。父は死亡、母は施設入所中。子を点線の同居枠（単身）で囲み、長く母の介護を担ってきた子の生活保護・就労支援を描く。",
+      "key": "nerima-02",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 4,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "8050世帯"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "施設・GH入所",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 387,
+        "height": 303
+      }
+    },
+    {
+      "id": "ex-003",
+      "file": "images/ex-003.png",
+      "title": "80歳代の父と支援が必要な子2人の世帯",
+      "diagram": "父（80歳代）、子A（就労が不安定）、子B（精神疾患・未治療）の3人世帯。母は死亡（黒塗り）。父の年金と子Aの収入で暮らす世帯を描く。",
+      "key": "nerima-03",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 5,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "8050世帯"
+        ],
+        "structure": [
+          "多人数世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 404,
+        "height": 420
+      }
+    },
+    {
+      "id": "ex-004",
+      "file": "images/ex-004.png",
+      "title": "過度な飲酒習慣のある高齢者がいる3世代同居世帯",
+      "diagram": "祖母（80歳代・飲酒）、子（40歳代・ひとり親）、孫2人の3世代4人世帯。祖父は死亡。祖母と子・孫をそれぞれ点線枠で囲み、飲酒と家計の課題を描く。",
+      "key": "nerima-04",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 5,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "8050世帯",
+          "三世代同居"
+        ],
+        "structure": [
+          "三世代世帯",
+          "多人数世帯",
+          "死別",
+          "ひとり親世帯"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 433,
+        "height": 435
+      }
+    },
+    {
+      "id": "ex-005",
+      "file": "images/ex-005.png",
+      "title": "過度な飲酒により健康不安を抱える高齢者の支援",
+      "diagram": "60歳代男性の単身世帯（生活保護受給）。父・母は死亡。本人を点線の単身枠で囲み、飲酒による近隣トラブルと健康悪化、医療・介護サービスの導入を描く。",
+      "key": "nerima-05",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 6,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援",
+          "生活保護"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 334,
+        "height": 312
+      }
+    },
+    {
+      "id": "ex-006",
+      "file": "images/ex-006.png",
+      "title": "難病が進行して居宅生活が難しくなった単身高齢者",
+      "diagram": "70歳代男性の単身世帯。父母と兄は死亡。本人（難病で歩行障害）を点線の単身枠で囲み、キーパーソン不在で入院継続となった事例。",
+      "key": "nerima-06",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 6,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援",
+          "難病"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル",
+          "キーパーソン"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 411,
+        "height": 316
+      }
+    },
+    {
+      "id": "ex-007",
+      "file": "images/ex-007.png",
+      "title": "精神疾患の治療が中断している単身高齢者",
+      "diagram": "70歳代男性の単身世帯。父母は死亡。本人（精神疾患・治療中断）を点線の単身枠で囲み、関係機関が見守りを継続した事例。",
+      "key": "nerima-07",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 7,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援",
+          "精神疾患"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 355,
+        "height": 269
+      }
+    },
+    {
+      "id": "ex-008",
+      "file": "images/ex-008.png",
+      "title": "夫が要介護状態の外国籍の高齢夫婦",
+      "diagram": "夫（外国籍・認知症・要介護）と妻（外国籍・介護疲弊）の高齢夫婦2人世帯。子は別居。夫婦を同居枠で囲み、同国籍のケアマネジャーによる支援を描く。",
+      "key": "nerima-08",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 7,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "外国籍世帯"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "別居家族",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 425,
+        "height": 321
+      }
+    },
+    {
+      "id": "ex-009",
+      "file": "images/ex-009.png",
+      "title": "知的障害のある孫と祖父母の世帯",
+      "diagram": "祖父母と孫（本人・知的障害）の3人世帯。父母はともに死亡（黒塗り）。祖父母と孫を点線の同居枠で囲み、孫の金銭管理と祖父母の負担軽減を描く。",
+      "key": "nerima-09",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 8,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援"
+        ],
+        "structure": [
+          "三世代世帯",
+          "多人数世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 382,
+        "height": 324
+      }
+    },
+    {
+      "id": "ex-010",
+      "file": "images/ex-010.png",
+      "title": "区外の入所施設から区内での生活を希望する単身障害者世帯",
+      "diagram": "50歳代の単身世帯（身体的障害・生活保護・区外施設入所中）。父母は死亡。姉夫妻と本人を配置し、区内での一人暮らしを希望する本人を点線枠で囲む。",
+      "key": "nerima-10",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 8,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援",
+          "施設入所"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "施設・GH入所",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 428,
+        "height": 316
+      }
+    },
+    {
+      "id": "ex-011",
+      "file": "images/ex-011.png",
+      "title": "親・子・支援機関で必要な支援の考え方が異なる世帯",
+      "diagram": "父・母、子A、子B（強度行動障害・グループホーム入居）を配置。子Bを中心に点線枠で囲み、本人・家族・複数支援機関の支援方針の共有を描く。",
+      "key": "nerima-11",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 9,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援"
+        ],
+        "structure": [
+          "施設・GH入所",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 438,
+        "height": 298
+      }
+    },
+    {
+      "id": "ex-012",
+      "file": "images/ex-012.png",
+      "title": "父が認知症の祖母と障害児の支援を担っている世帯",
+      "diagram": "祖父（死亡）、祖母（認知症）、父（本人）、子A（知的障害）、子Bを配置。父と子を同居枠で囲み、母は離婚線で枠外に配置。父の介護・育児負担を描く。",
+      "key": "nerima-12",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 9,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援",
+          "介護・育児"
+        ],
+        "structure": [
+          "死別",
+          "離婚",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 442,
+        "height": 367
+      }
+    },
+    {
+      "id": "ex-013",
+      "file": "images/ex-013.png",
+      "title": "世帯員それぞれが課題を抱える母子世帯",
+      "diagram": "母（精神疾患）、子A（ひきこもり・不登校）、子B（身体障害）の母子3人世帯。父は離婚線で枠外。母と子2人を点線の同居枠で囲む。",
+      "key": "nerima-13",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 10,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "ひとり親家庭"
+        ],
+        "structure": [
+          "多人数世帯",
+          "離婚",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 406,
+        "height": 317
+      }
+    },
+    {
+      "id": "ex-014",
+      "file": "images/ex-014.png",
+      "title": "複数の障害者が支えあって生活している世帯",
+      "diagram": "母・叔母（ともに精神疾患）、子A（重度肢体不自由）とその夫・孫、子B（身体障害）を配置。子A世帯を点線の同居枠で囲み、母と叔母が介護を担う。",
+      "key": "nerima-14",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 10,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 451,
+        "height": 361
+      }
+    },
+    {
+      "id": "ex-015",
+      "file": "images/ex-015.png",
+      "title": "遺産相続により生活保護廃止となる精神疾患のある単身者",
+      "diagram": "50歳代女性の単身世帯（精神疾患・金銭管理課題・生活保護受給中）。父母は死亡。本人を点線の単身枠で囲み、相続に伴う保護廃止と成年後見の検討を描く。",
+      "key": "nerima-15",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 11,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援",
+          "生活保護"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 323,
+        "height": 300
+      }
+    },
+    {
+      "id": "ex-016",
+      "file": "images/ex-016.png",
+      "title": "他自治体への転宅が決まった精神疾患を抱える単身世帯",
+      "diagram": "父・母、子A、子B（本人・精神疾患・未就労・生活保護）を配置。母と子Aは他自治体に居住。子Bを点線の単身枠で囲み、転宅時の関係機関の引継ぎを描く。",
+      "key": "nerima-16",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 11,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援",
+          "生活保護"
+        ],
+        "structure": [
+          "単身世帯",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 372,
+        "height": 328
+      }
+    },
+    {
+      "id": "ex-017",
+      "file": "images/ex-017.png",
+      "title": "体調不良の母と就学中の子ども2人の世帯",
+      "diagram": "母（40歳代・体調不良・生活保護）と子A・子B（就学中）の母子世帯。父は別居。母と子2人を点線の同居枠で囲み、通学の手続き支援を描く。",
+      "key": "nerima-17",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 12,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "ひとり親家庭"
+        ],
+        "structure": [
+          "別居家族",
+          "ひとり親世帯"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 425,
+        "height": 293
+      }
+    },
+    {
+      "id": "ex-018",
+      "file": "images/ex-018.png",
+      "title": "精神疾患があり、子の養育への不安を抱える母と子の世帯",
+      "diagram": "母（精神疾患・子の養育に不安）と小学生の子（本人）の2人世帯。父は離婚線で枠外。母と子を点線の同居枠で囲む。",
+      "key": "nerima-18",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 12,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "ひとり親家庭"
+        ],
+        "structure": [
+          "離婚",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 416,
+        "height": 310
+      }
+    },
+    {
+      "id": "ex-019",
+      "file": "images/ex-019.png",
+      "title": "母に障害があり家事・育児に困難を抱える母子世帯",
+      "diagram": "母（障害・未就労・生活保護）と子A・子B・子Cの母子世帯。父は離婚線で枠外。母と子3人を点線の同居枠で囲み、家事・育児支援を描く。",
+      "key": "nerima-19",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 13,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "ひとり親家庭"
+        ],
+        "structure": [
+          "離婚",
+          "ひとり親世帯",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 410,
+        "height": 319
+      }
+    },
+    {
+      "id": "ex-020",
+      "file": "images/ex-020.png",
+      "title": "発達障害のある子の進路に不安を抱える母と子の世帯",
+      "diagram": "母（自身の不調・生活保護）と中学生の子（発達障害・未治療）の2人世帯。父は離婚線で枠外。母と子を点線の同居枠で囲む。",
+      "key": "nerima-20",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 13,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "ひとり親家庭"
+        ],
+        "structure": [
+          "離婚",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 398,
+        "height": 375
+      }
+    },
+    {
+      "id": "ex-021",
+      "file": "images/ex-021.png",
+      "title": "支援する親族や第三者がいない単身（女性）世帯",
+      "diagram": "母（精神疾患・知的障害の指摘・生活保護）を単身世帯として点線枠で囲み、離婚線で結ばれた男性2人と子A・子Bを配置。本人を支援する親族・第三者がいない状況を描く。",
+      "key": "nerima-21",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 14,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "離婚",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 438,
+        "height": 317
+      }
+    },
+    {
+      "id": "ex-022",
+      "file": "images/ex-022.png",
+      "title": "親族や近隣住民との関係づくりが困難な単身世帯",
+      "diagram": "父・母（死亡）、子A・子B、本人（精神疾患・通院・生活保護）を配置。本人を点線の単身枠で囲み、近隣・医療機関への強い苦情と生活不安を描く。",
+      "key": "nerima-22",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 14,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "単身世帯支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 422,
+        "height": 344
+      }
+    },
+    {
+      "id": "ex-023",
+      "file": "images/ex-023.png",
+      "title": "難病の父と障害のある子を母が支えている世帯",
+      "diagram": "父（難病・介護保険と障害サービスが必要）、母（介護・育児を担う）、子A、子B（障害・通所施設利用）の世帯。母と子を点線の同居枠で囲む。",
+      "key": "nerima-23",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 15,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援",
+          "難病"
+        ],
+        "structure": [
+          "施設・GH入所",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 369,
+        "height": 352
+      }
+    },
+    {
+      "id": "ex-024",
+      "file": "images/ex-024.png",
+      "title": "親子それぞれが課題を抱える世帯",
+      "diagram": "母（疾病・未就労）、子A（アルコール依存症・未治療）、子B（失業中）の3人世帯。父は死亡（黒塗り）。母と子2人を点線の同居枠で囲む。",
+      "key": "nerima-24",
+      "source_id": "nerima",
+      "source": {
+        "title": "世帯が抱える困りごとに応じた支援事例集",
+        "publisher": "東京都練馬区 福祉部 生活福祉課",
+        "published": "令和6年（2024年）9月",
+        "url": "https://www.city.nerima.tokyo.jp/kurashi/jinken/komatta/okomarigoto-jireisyu.files/jirei3.pdf",
+        "pdf_page": 15,
+        "material_type": "自治体の相談支援事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "生活支援事例",
+          "世帯支援",
+          "障害者支援"
+        ],
+        "structure": [
+          "多人数世帯",
+          "死別"
+        ],
+        "symbols": [
+          "本人・続柄ラベル",
+          "死亡（黒塗り）",
+          "婚姻線",
+          "離婚線",
+          "同居枠（点線）",
+          "疾患・支援区分ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "練馬区が公開する行政資料からの引用。著作権は練馬区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 372,
+        "height": 339
+      }
+    },
+    {
+      "id": "ex-025",
+      "file": "images/ex-025.png",
+      "title": "必要な支援策に結びつかない一人暮らしの女性",
+      "diagram": "80歳女性（要介護1・慢性心不全など）の一人暮らし。姉・弟は地方在住だが高齢・疾患のため支援困難。本人を青色で強調し、点線の同居枠（単身）で囲む。",
+      "key": "setagaya-03",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_1.pdf",
+        "pdf_page": 13,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 637,
+        "height": 301
+      }
+    },
+    {
+      "id": "ex-026",
+      "file": "images/ex-026.png",
+      "title": "認知症・精神疾患により、疾患管理がままならない独居女性",
+      "diagram": "独居女性（認知症・精神疾患）。外国人の夫は他界し、一人娘は母親との関係に強いストレスを抱えて別居。死者の夫（黒塗り）と本人（青色・点線枠）を配置。",
+      "key": "setagaya-04",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_1.pdf",
+        "pdf_page": 15,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "別居家族",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 371,
+        "height": 261
+      }
+    },
+    {
+      "id": "ex-027",
+      "file": "images/ex-027.png",
+      "title": "こだわりが強い神経難病の女性",
+      "diagram": "本人女性（神経難病）と夫、3人の子どもの5人世帯。夫がキーパーソン（日中勤務）。一家を青色点線の同居枠で囲み、本人を青色で強調する。",
+      "key": "setagaya-05",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 1,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "神経難病"
+        ],
+        "structure": [
+          "多人数世帯"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 482,
+        "height": 346
+      }
+    },
+    {
+      "id": "ex-028",
+      "file": "images/ex-028.png",
+      "title": "サービス依存度が強く、措置の時代を引きずっている事例",
+      "diagram": "本人男性、妻（視覚障害）、娘（手術後リハビリ中）の3人世帯（集合住宅）。本人を青色で強調し、3人を点線の同居枠で囲む。",
+      "key": "setagaya-06",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 3,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "多人数世帯",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 482,
+        "height": 262
+      }
+    },
+    {
+      "id": "ex-029",
+      "file": "images/ex-029.png",
+      "title": "働き盛りに20数年間、引きこもってしまった中高年",
+      "diagram": "本人男性（20数年間引きこもり）と妻の2人世帯。子ども2人は別居。妻がキーパーソン。夫婦を点線の同居枠で囲み、本人を青色で強調する。",
+      "key": "setagaya-07",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 5,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "別居家族",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 496,
+        "height": 297
+      }
+    },
+    {
+      "id": "ex-030",
+      "file": "images/ex-030.png",
+      "title": "ターミナル患者、退院に向け協議",
+      "diagram": "ターミナル期の本人男性、後妻、先妻（他界）、別居の娘・息子（同マンション在住）を配置。本人と後妻を点線の同居枠で囲む。",
+      "key": "setagaya-08",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 7,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "ターミナルケア"
+        ],
+        "structure": [
+          "死別",
+          "別居家族"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 486,
+        "height": 315
+      }
+    },
+    {
+      "id": "ex-031",
+      "file": "images/ex-031.png",
+      "title": "ターミナル期の複雑な感情の夫を支える：老々介護",
+      "diagram": "本人男性（ターミナル期）と妻の老々介護世帯。一人息子は家業のパン屋を継ぎ別居。夫婦を点線の同居枠で囲む。",
+      "key": "setagaya-09",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 9,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "老々介護",
+          "ターミナルケア"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "別居家族",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 425,
+        "height": 279
+      }
+    },
+    {
+      "id": "ex-032",
+      "file": "images/ex-032.png",
+      "title": "連絡が取りにくく、自分の思いを押し通すキーパーソン",
+      "diagram": "本人女性、亡夫、娘（キーパーソン・日中勤務）とその家族を配置。本人と娘を青色点線の同居枠で囲み、娘が働く日中は本人が一人で過ごす状況を描く。",
+      "key": "setagaya-10",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 11,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "死別"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 508,
+        "height": 366
+      }
+    },
+    {
+      "id": "ex-033",
+      "file": "images/ex-033.png",
+      "title": "家族のサービス拒否が強く、サービスの継続が難しい",
+      "diagram": "本人男性と妻の2人世帯。子ども3人はそれぞれ独立（長男には配偶者・子ども2人）。老夫婦を点線の同居枠で囲み、サービス拒否の強い状況を描く。",
+      "key": "setagaya-11",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 13,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 531,
+        "height": 411
+      }
+    },
+    {
+      "id": "ex-034",
+      "file": "images/ex-034.png",
+      "title": "介護や家事にこだわりが強く「家族の代わり」を求め続ける娘",
+      "diagram": "本人（要介護）と一人娘の2人世帯。娘は就労のため日中は独居。本人を点線の同居枠で囲み、娘が介護・家事の「家族の代わり」を求め続ける事例。",
+      "key": "setagaya-12",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 15,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 352,
+        "height": 262
+      }
+    },
+    {
+      "id": "ex-035",
+      "file": "images/ex-035.png",
+      "title": "レビー小体型認知症の母親の介護に対して迷う娘たち",
+      "diagram": "レビー小体型認知症の本人女性、亡夫、長女・次女。本人は長女世帯の扶養で、日常の世話は長女家族が担う。本人を点線枠で囲む。",
+      "key": "setagaya-13",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_2.pdf",
+        "pdf_page": 17,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "死別",
+          "きょうだい関係",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 515,
+        "height": 389
+      }
+    },
+    {
+      "id": "ex-036",
+      "file": "images/ex-036.png",
+      "title": "在宅生活の継続が困難と思われる老々介護",
+      "diagram": "本人女性と夫の2人世帯。子どもはおらず、夫の支えで生活する老々介護。夫婦を点線の同居枠で囲む。",
+      "key": "setagaya-14",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 1,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "老々介護"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 425,
+        "height": 200
+      }
+    },
+    {
+      "id": "ex-037",
+      "file": "images/ex-037.png",
+      "title": "近隣に暴言・暴力を繰り返す老夫婦",
+      "diagram": "本人女性と夫の夫婦2人世帯。親族とは疎遠で、夫婦の密着・依存が強い。夫婦を点線の同居枠で囲み、近隣への暴言・暴力を描く。",
+      "key": "setagaya-15",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 3,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "老々介護"
+        ],
+        "structure": [
+          "夫婦世帯"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 599,
+        "height": 252
+      }
+    },
+    {
+      "id": "ex-038",
+      "file": "images/ex-038.png",
+      "title": "病気や障害を抱えて支え合う介護家族",
+      "diagram": "本人女性、夫（心臓持病）、息子2人（身体障害・障害）の4人世帯（エレベーターなしの集合住宅）。家族全員を点線の同居枠で囲む。",
+      "key": "setagaya-16",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 5,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "多人数世帯",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 482,
+        "height": 312
+      }
+    },
+    {
+      "id": "ex-039",
+      "file": "images/ex-039.png",
+      "title": "家族の構成員それぞれに支援が必要な世帯",
+      "diagram": "本人女性、夫（要介護2・サービス未利用）、長女（知的障害）、長男（精神障害）の4人世帯。家族全員を点線の同居枠で囲み、本人の骨折後の負担を描く。",
+      "key": "setagaya-17",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 7,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "多人数世帯",
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 438,
+        "height": 381
+      }
+    },
+    {
+      "id": "ex-040",
+      "file": "images/ex-040.png",
+      "title": "キーパーソン不在等により支援が困難な世帯",
+      "diagram": "夫の他界後独居の本人女性と、長男の妻（キーパーソン・統合失調症）。亡夫、本人、長男夫婦・子どもを配置し、本人を点線枠で囲む。",
+      "key": "setagaya-18",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 9,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "夫婦世帯",
+          "死別"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 463,
+        "height": 337
+      }
+    },
+    {
+      "id": "ex-041",
+      "file": "images/ex-041.png",
+      "title": "家政婦まかせの家族、経験のみに頼る家政婦",
+      "diagram": "本人女性と住込み家政婦の2人世帯。家族は時々訪問する程度。本人と家政婦を点線の同居枠で囲み、介護を家政婦に依存する状況を描く。",
+      "key": "setagaya-19",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 11,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "住込み家政婦"
+        ],
+        "structure": [
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 639,
+        "height": 294
+      }
+    },
+    {
+      "id": "ex-042",
+      "file": "images/ex-042.png",
+      "title": "介護を混乱させてしまう住込み家政婦",
+      "diagram": "本人と住込み家政婦の2人世帯。長女は時々訪問する程度。本人と家政婦を点線の同居枠で囲み、家族が家政婦に気を遣う状況を描く。",
+      "key": "setagaya-20",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_3.pdf",
+        "pdf_page": 13,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援",
+          "住込み家政婦"
+        ],
+        "structure": [
+          "同居世帯"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 546,
+        "height": 383
+      }
+    },
+    {
+      "id": "ex-043",
+      "file": "images/ex-043.png",
+      "title": "かたくなに介護を拒否する独居老人を見守る",
+      "diagram": "妻の他界後一人暮らしの本人男性。長男は都内、長女は他県在住。亡妻、本人（青色・点線枠）、長男夫婦・長女を配置。",
+      "key": "setagaya-21",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_4.pdf",
+        "pdf_page": 4,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "夫婦世帯",
+          "死別",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 405,
+        "height": 289
+      }
+    },
+    {
+      "id": "ex-044",
+      "file": "images/ex-044.png",
+      "title": "夫から虐待が疑われるがサービスの利用につながらない",
+      "diagram": "本人女性と夫の2人世帯。子どもは離れて住む。夫婦を点線の同居枠で囲み、認知症の妻が家事困難になったにもかかわらず夫が家事をできない状況を描く。",
+      "key": "setagaya-22",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_4.pdf",
+        "pdf_page": 6,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 425,
+        "height": 160
+      }
+    },
+    {
+      "id": "ex-045",
+      "file": "images/ex-045.png",
+      "title": "ネグレクトが疑われ、単身生活が困難と思われる高齢女性",
+      "diagram": "一人暮らしの本人女性（婚歴・就労歴なし）。甥の妻がキーパーソン。本人を青色・点線枠で囲み、近隣の甥・姪の訪問と区の配食サービス利用を描く。",
+      "key": "setagaya-23",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_4.pdf",
+        "pdf_page": 8,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "単身世帯"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 508,
+        "height": 325
+      }
+    },
+    {
+      "id": "ex-046",
+      "file": "images/ex-046.png",
+      "title": "虐待が疑われ、なかなかサービスに至らない相談のみの支援",
+      "diagram": "本人を含む4人世帯。長男・長女はともに独身で同居し、家事は母親が担う。本人を青色で強調し、同居家族を点線枠で囲む。",
+      "key": "setagaya-24",
+      "source_id": "setagaya",
+      "source": {
+        "title": "ケアマネジメント困難事例集 支援が困難と感じたときのヒント",
+        "publisher": "東京都世田谷区 地域福祉部 介護保険課",
+        "published": "平成22年（2010年）3月",
+        "url": "https://www.city.setagaya.lg.jp/documents/2270/29863_4.pdf",
+        "pdf_page": 10,
+        "material_type": "自治体のケアマネジメント事例集（全4分冊PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ケアマネジメント困難事例",
+          "高齢者支援"
+        ],
+        "structure": [
+          "多人数世帯",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "本人強調（青色）",
+          "同居枠（青色点線）",
+          "キーパーソン",
+          "死亡（黒塗り）",
+          "続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "世田谷区が公開する行政資料からの引用。著作権は世田谷区に帰属し、二次利用条件は同区のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 438,
+        "height": 381
+      }
+    },
+    {
+      "id": "ex-047",
+      "file": "images/ex-047.png",
+      "title": "母親を屋外へ放置する娘",
+      "diagram": "被虐待者（本人・80歳代女性・要介護2・認知症I）と、虐待者である同居の娘（60歳代・主介護者・パート）および娘の夫の3人世帯。別居の孫を配置。被虐待者・虐待者・世帯枠を明示。",
+      "key": "kanagawa-01",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 8,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "ネグレクト",
+          "不適切な介護"
+        ],
+        "structure": [
+          "多人数世帯",
+          "別居家族",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）",
+          "主介護者"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 571,
+        "height": 468
+      }
+    },
+    {
+      "id": "ex-048",
+      "file": "images/ex-048.png",
+      "title": "閉ざされた家庭の中にあった身体的虐待",
+      "diagram": "被虐待者（本人・60歳代男性・要支援1）と、虐待者である同居の妻・息子（30歳代・60歳代）。別居の娘（統合失調症・離婚歴）を配置。世帯枠と虐待方向を示す。",
+      "key": "kanagawa-02",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 13,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待"
+        ],
+        "structure": [
+          "離婚",
+          "別居家族"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）",
+          "離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 533,
+        "height": 468
+      }
+    },
+    {
+      "id": "ex-049",
+      "file": "images/ex-049.png",
+      "title": "知的障害が疑われる娘によるネグレクト・経済的搾取",
+      "diagram": "被虐待者（本人・60歳代女性・要介護4・車椅子全介助・認知症IIb）と、虐待者である同居の娘（40歳代）。娘の夫、孫、友人夫婦を含む8人暮らし（団地2階）を配置。",
+      "key": "kanagawa-03",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 17,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "ネグレクト",
+          "経済的虐待"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "多人数世帯",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 650,
+        "height": 469
+      }
+    },
+    {
+      "id": "ex-050",
+      "file": "images/ex-050.png",
+      "title": "軽度の認知症があるが一人暮らしの継続を希望する本人に対する支援",
+      "diagram": "被虐待者（本人・80歳代女性・要介護1・認知症IIa）はアパート独居。夫は死亡し、求職中の50歳代息子が泊まり込み。別居の娘は疎遠。息子を虐待者（身体的・経済的虐待疑い）として配置。",
+      "key": "kanagawa-04",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 22,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "経済的虐待疑い"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "別居家族",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 652,
+        "height": 402
+      }
+    },
+    {
+      "id": "ex-051",
+      "file": "images/ex-051.png",
+      "title": "養護者との分離と分離後の関係性の再構築を試みて",
+      "diagram": "被虐待者（本人・80歳代女性・要支援2・認知症IIa）と、同居する虐待者の息子（60歳代・主介護者・リウマチ・アルコール多飲）、孫（無職）を配置。世帯枠で同居範囲を示す。",
+      "key": "kanagawa-05",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 28,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待",
+          "経済的虐待"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）",
+          "主介護者"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 549,
+        "height": 450
+      }
+    },
+    {
+      "id": "ex-052",
+      "file": "images/ex-052.png",
+      "title": "経済的虐待により成年後見制度へ繋げた事例",
+      "diagram": "被虐待者（本人・80歳代女性・要介護1・認知症IIa）は賃貸アパート独居。独身・子なし・兄弟は死亡し、唯一の親族である別居の甥（60歳代）が預金を無断引出し。虐待者=甥。",
+      "key": "kanagawa-06",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 35,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "経済的虐待"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "別居家族",
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 562,
+        "height": 435
+      }
+    },
+    {
+      "id": "ex-053",
+      "file": "images/ex-053.png",
+      "title": "複合的な問題を抱え、サービス利用につながりにくい事例",
+      "diagram": "被虐待者（本人・80歳代男性・介護保険未申請・認知症IIIa程度）と、同居する虐待者の息子（40歳代）・息子の妻（日中勤務）。孫（知的障害）を配置。",
+      "key": "kanagawa-07",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 39,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "ネグレクト"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 589,
+        "height": 506
+      }
+    },
+    {
+      "id": "ex-054",
+      "file": "images/ex-054.png",
+      "title": "親子二人暮らしのアルコール依存症で無職の娘が繰り返す暴力行為",
+      "diagram": "被虐待者（本人・70歳代女性・要介護1）と、同居する虐待者の娘（50歳代・アルコール依存症・無職）の賃貸アパート2人暮らし。他県に別居する娘を配置。",
+      "key": "kanagawa-08",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 44,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待"
+        ],
+        "structure": [
+          "別居家族",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 539,
+        "height": 470
+      }
+    },
+    {
+      "id": "ex-055",
+      "file": "images/ex-055.png",
+      "title": "息子が母親への経済的依存から抜け出せないでいる事例",
+      "diagram": "被虐待者（本人・80歳代女性・要介護3・脳梗塞後遺症・認知症I）と、同居する虐待者の長男（50歳代・高次脳機能障害・精神障害1級・無職）。長女は縁切り、兄弟の協力なし。",
+      "key": "kanagawa-09",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 48,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "経済的虐待",
+          "介護放棄"
+        ],
+        "structure": [
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 600,
+        "height": 469
+      }
+    },
+    {
+      "id": "ex-056",
+      "file": "images/ex-056.png",
+      "title": "暴力を受け保護を求めてきた事例",
+      "diagram": "被虐待者（本人・70歳代女性・未申請・難聴）と、同居する虐待者の夫（70歳代・統合失調症・精神障害3級）、独身の息子の3人暮らし。他市に別居する息子を配置。",
+      "key": "kanagawa-10",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 52,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待"
+        ],
+        "structure": [
+          "多人数世帯",
+          "別居家族",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 515,
+        "height": 471
+      }
+    },
+    {
+      "id": "ex-057",
+      "file": "images/ex-057.png",
+      "title": "夫が認知症の妻の介護を一人で抱え込んでしまい適切な介護が受けられない事例",
+      "diagram": "被虐待者（本人・70歳代女性・要介護2・認知症J2）と、同居する虐待者の夫（80歳代・主介護者）の夫婦2人世帯。市外在住の息子夫婦を配置。",
+      "key": "kanagawa-11",
+      "source_id": "kanagawa_abuse2",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集 Vol.2",
+        "publisher": "神奈川県",
+        "published": "平成25年（2013年）3月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/606569.pdf",
+        "pdf_page": 56,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待疑い"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "同居・別居区分",
+          "死亡（黒塗り）",
+          "主介護者"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 595,
+        "height": 435
+      }
+    },
+    {
+      "id": "ex-058",
+      "file": "images/ex-058.png",
+      "title": "理解力、意思決定力が弱い介護者の事例",
+      "diagram": "93歳女性（要介護5・認知症・寝たきり）と、長男58歳（会社員・離婚歴）、次女51歳、県外在住の長女。亡夫を含む家族構成を楕円の同居枠内に配置。",
+      "key": "aomori-01",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 2,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待疑い",
+          "介護放棄"
+        ],
+        "structure": [
+          "死別",
+          "離婚",
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 686,
+        "height": 300
+      }
+    },
+    {
+      "id": "ex-059",
+      "file": "images/ex-059.png",
+      "title": "本人の訴えのみで事実確認できない家族関係の事例",
+      "diagram": "80歳女性（要支援1・脳梗塞など）と、同居する長男57歳（会社員）、長男の妻55歳（パート）、孫20歳（アルバイト）。別居の長女・次男・三男・三女を配置。",
+      "key": "aomori-02",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 3,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "心理的虐待",
+          "身体的虐待",
+          "経済的虐待",
+          "介護放棄"
+        ],
+        "structure": [
+          "別居家族",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 670,
+        "height": 301
+      }
+    },
+    {
+      "id": "ex-060",
+      "file": "images/ex-060.png",
+      "title": "民生委員や関係機関との連携により緊急対応した事例",
+      "diagram": "89歳女性（要介護1）、入院中の夫91歳、養子70歳（農業）、養子の妻66歳（農業）、孫・孫の妻・曾孫を配置。家族間の無視・暴力と緊急対応を描く。",
+      "key": "aomori-03",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 4,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "心理的虐待",
+          "身体的虐待",
+          "経済的虐待",
+          "介護放棄"
+        ],
+        "structure": [
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 719,
+        "height": 301
+      }
+    },
+    {
+      "id": "ex-061",
+      "file": "images/ex-061.png",
+      "title": "高齢者虐待と児童虐待が複合する事例",
+      "diagram": "70歳男性（要介護3・頸椎症など）、後妻68歳、三男45歳（会社員・離婚）、孫15歳（中学3年）。三男による暴力・年金奪取と孫の一時保護を描く。",
+      "key": "aomori-04",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 5,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "ネグレクト"
+        ],
+        "structure": [
+          "離婚",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 711,
+        "height": 301
+      }
+    },
+    {
+      "id": "ex-062",
+      "file": "images/ex-062.png",
+      "title": "ネットワークを構築し見守りを続けた事例",
+      "diagram": "70歳代女性（要介護3・重度認知症・多問題行動・サービス拒否）と、亡夫、関わりを持とうとしない息子を配置。同居枠と支援者による見守りを描く。",
+      "key": "aomori-05",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 6,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待"
+        ],
+        "structure": [
+          "死別",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 618,
+        "height": 300
+      }
+    },
+    {
+      "id": "ex-063",
+      "file": "images/ex-063.png",
+      "title": "関係者の熱意でSOSサインが見られた事例",
+      "diagram": "90歳代女性（要介護4・重度認知症・寝たきり・褥瘡）と、亡夫、同居する長男70歳代（糖尿病・物忘れ・体調不良）の親子2人世帯。老々介護の負担を描く。",
+      "key": "aomori-06",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 7,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待",
+          "介護放棄"
+        ],
+        "structure": [
+          "死別",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 525,
+        "height": 260
+      }
+    },
+    {
+      "id": "ex-064",
+      "file": "images/ex-064.png",
+      "title": "老老介護に孤立化したが親族の協力が得られた事例",
+      "diagram": "70歳代女性（要介護4・重度認知症・寝たきり）と、同居する夫70歳代（短気・介護にムラ）を同居枠で囲み、他界した弟、弟の妻（義妹）、姪を別居家族として配置。親族の協力が得られた事例。",
+      "key": "aomori-07",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 8,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待",
+          "介護放棄"
+        ],
+        "structure": [
+          "死別",
+          "別居家族",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 671,
+        "height": 288
+      }
+    },
+    {
+      "id": "ex-065",
+      "file": "images/ex-065.png",
+      "title": "介護者のストレス解消に向け援助した事例",
+      "diagram": "76歳女性（要介護5・経管栄養）、入院中の夫78歳（糖尿病）、長男55歳（スーパー経営）、長男の妻53歳（主介護者）、近所に嫁ぐ長女52歳を配置。",
+      "key": "aomori-08",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 9,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待疑い"
+        ],
+        "structure": [
+          "きょうだい関係",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル",
+          "主介護者"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 649,
+        "height": 301
+      }
+    },
+    {
+      "id": "ex-066",
+      "file": "images/ex-066.png",
+      "title": "介護者の精神状態が心配された事例",
+      "diagram": "65歳男性（要介護5・経管栄養）、父89歳（自立）、妻68歳（再婚）を同居枠で囲み、妻の前夫（離婚）を枠外に配置。介護者の精神状態を心配した事例。",
+      "key": "aomori-09",
+      "source_id": "aomori",
+      "source": {
+        "title": "高齢者虐待防止・支援マニュアル（改訂版） VI 虐待事例紹介",
+        "publisher": "青森県 健康福祉部 高齢福祉保険課",
+        "published": "平成21年（2009年）3月",
+        "url": "https://www.pref.aomori.lg.jp/soshiki/kenko/koreihoken/files/manual6.pdf",
+        "pdf_page": 10,
+        "material_type": "都道府県の高齢者虐待防止マニュアル抜粋（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待"
+        ],
+        "structure": [
+          "離婚",
+          "介護状況"
+        ],
+        "symbols": [
+          "男性四角・女性円",
+          "死亡（×・黒塗り）",
+          "婚姻線・離婚線",
+          "同居枠（楕円）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "青森県が公開する行政資料からの引用。著作権は青森県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 637,
+        "height": 300
+      }
+    },
+    {
+      "id": "ex-067",
+      "file": "images/ex-067.png",
+      "title": "介護問題や家族関係の不和が要因と考えられる事例",
+      "diagram": "90歳代女性（要介護2・アルツハイマー型認知症）と同居する息子（就労中）の2人世帯。一戸建て。本人を二重枠で示し、家族構成図の枠内に把握できた家族を配置。介護放棄（ネグレクト）の疑い。",
+      "key": "kawasaki-01",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 3,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 590,
+        "height": 421
+      }
+    },
+    {
+      "id": "ex-068",
+      "file": "images/ex-068.png",
+      "title": "経済的虐待から本人の保護、成年後見制度に繋がった事例",
+      "diagram": "90歳代女性（要介護1・軽度認知症）の賃貸アパート独居。兄弟はすべて死亡し、近隣に住む唯一の親族・甥が預金を無断引出し。本人を二重枠、甥を枠内に配置し経済的虐待を示す。",
+      "key": "kawasaki-02",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 5,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 539,
+        "height": 297
+      }
+    },
+    {
+      "id": "ex-069",
+      "file": "images/ex-069.png",
+      "title": "特養入所を通して虐待者と被虐待者の関係を再構築できた事例",
+      "diagram": "70歳代女性（要介護3・認知症・自立）と長男夫婦（新築一戸建て・本人居室あり）。病的な潔癖症の嫁による性的・心理的虐待。本人を二重枠で示し、家族構成を配置。",
+      "key": "kawasaki-03",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 7,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 597,
+        "height": 337
+      }
+    },
+    {
+      "id": "ex-070",
+      "file": "images/ex-070.png",
+      "title": "異なる事実を発見し世帯支援の視点で虐待を防止していった事例",
+      "diagram": "80歳代男性（要介護4・認知症・夜間せん妄）、妻（実際の虐待者）、長女（主介護者）、次女（相談者）を配置。一戸建て・本人専用居室あり。本人を二重枠で示す。",
+      "key": "kawasaki-04",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 9,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "きょうだい関係",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）",
+          "主介護者"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 558,
+        "height": 383
+      }
+    },
+    {
+      "id": "ex-071",
+      "file": "images/ex-071.png",
+      "title": "「虐待」と「認知症」の理解を促しながら虐待を減らしていった事例",
+      "diagram": "80歳代男性（要介護3・認知症IIa程度）、妻（介護ストレスから暴力）、家族を配置。一戸建て・本人専用居室あり。本人を二重枠で示し、認知症理解の不足を描く。",
+      "key": "kawasaki-05",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 11,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 571,
+        "height": 398
+      }
+    },
+    {
+      "id": "ex-072",
+      "file": "images/ex-072.png",
+      "title": "同居する息子から心理的虐待を受けていた事例",
+      "diagram": "80歳代女性（未申請・認知症なし・日常生活自立度J2程度）。長男は死亡、次男は音信不通、四男は関係拒否。三男と集合住宅で同居し、三男から毎日暴言を受ける。本人を二重枠で示す。",
+      "key": "kawasaki-06",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 13,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "死別",
+          "きょうだい関係",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 619,
+        "height": 402
+      }
+    },
+    {
+      "id": "ex-073",
+      "file": "images/ex-073.png",
+      "title": "養護者に介護指導することにより、介護放棄状態を改善させた事例",
+      "diagram": "80歳代女性（要介護4・認知症中等度・食事半介助・排泄全介助）。長女・長女の夫と同居し、長女の夫が介護を担当したが排泄介助をせず。他市に住む妊娠中の娘も配置。",
+      "key": "kawasaki-07",
+      "source_id": "kawasaki",
+      "source": {
+        "title": "川崎市 高齢者虐待対応マニュアル ver.5 第3章 事例の紹介",
+        "publisher": "川崎市",
+        "published": "令和4年（2022年）3月",
+        "url": "https://www.city.kawasaki.jp/350/cmsfiles/contents/0000016/16783/ver5-04.pdf",
+        "pdf_page": 15,
+        "material_type": "政令指定都市の高齢者虐待対応マニュアル第3章（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "把握できた家族構成図",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "同居枠（実線）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "川崎市が公開する行政資料からの引用。著作権は川崎市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 561,
+        "height": 398
+      }
+    },
+    {
+      "id": "ex-074",
+      "file": "images/ex-074.png",
+      "title": "母親から身体的・経済的虐待を受けた知的障害者を多職種が連携して支援した事例",
+      "diagram": "被虐待者（本人・30歳代男性・知的障害A1）と、虐待者である母親（60歳代・身体的・経済的虐待）。父・母・本人（二重四角）の3人を破線の世帯枠で囲む。",
+      "key": "kshogaisha-01",
+      "source_id": "kanagawa_shogaisha",
+      "source": {
+        "title": "障害者虐待対応事例集",
+        "publisher": "神奈川県 保健福祉局 福祉部 障害福祉課",
+        "published": "平成29年（2017年）3月",
+        "url": "https://www.pref.kanagawa.jp/documents/97750/1230252_4456333_misc.pdf",
+        "pdf_page": 6,
+        "material_type": "都道府県の障害者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "経済的虐待"
+        ],
+        "structure": [
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "世帯構成図",
+          "本人強調（二重枠）",
+          "同居枠（破線楕円）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 525,
+        "height": 233
+      }
+    },
+    {
+      "id": "ex-075",
+      "file": "images/ex-075.png",
+      "title": "高齢の父親からの身体的虐待にみまもりを強化して対応した事例（家族の持つ強みに着目して支援した事例）",
+      "diagram": "被虐待者（本人・50歳代男性・知的障害A1・自閉症）と、虐待者である80歳代の父親、母親、きょうだいを配置。父は死亡表示（黒塗り）。本人を二重四角、世帯を破線楕円で示す。",
+      "key": "kshogaisha-03",
+      "source_id": "kanagawa_shogaisha",
+      "source": {
+        "title": "障害者虐待対応事例集",
+        "publisher": "神奈川県 保健福祉局 福祉部 障害福祉課",
+        "published": "平成29年（2017年）3月",
+        "url": "https://www.pref.kanagawa.jp/documents/97750/1230252_4456333_misc.pdf",
+        "pdf_page": 10,
+        "material_type": "都道府県の障害者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "老障介護"
+        ],
+        "structure": [
+          "死別",
+          "きょうだい関係",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "世帯構成図",
+          "本人強調（二重枠）",
+          "同居枠（破線楕円）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 525,
+        "height": 227
+      }
+    },
+    {
+      "id": "ex-076",
+      "file": "images/ex-076.png",
+      "title": "金銭管理能力の低い母親による放置・放棄（ネグレクト）から知的障害者を分離して保護した事例（やむを得ない措置、面会制限を実施した事例）",
+      "diagram": "被虐待者（本人・20歳代男性・知的障害A2・自閉症）と、虐待者である母親（50歳代・ギャンブル依存・金銭管理困難）。父は死亡（黒塗り）。本人を二重四角、世帯を破線楕円で示す。",
+      "key": "kshogaisha-04",
+      "source_id": "kanagawa_shogaisha",
+      "source": {
+        "title": "障害者虐待対応事例集",
+        "publisher": "神奈川県 保健福祉局 福祉部 障害福祉課",
+        "published": "平成29年（2017年）3月",
+        "url": "https://www.pref.kanagawa.jp/documents/97750/1230252_4456333_misc.pdf",
+        "pdf_page": 12,
+        "material_type": "都道府県の障害者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "ネグレクト",
+          "分離",
+          "面会制限"
+        ],
+        "structure": [
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "世帯構成図",
+          "本人強調（二重枠）",
+          "同居枠（破線楕円）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 512,
+        "height": 243
+      }
+    },
+    {
+      "id": "ex-077",
+      "file": "images/ex-077.png",
+      "title": "虐待から逃れるため家出しホームレス状態だった障害者を生活保護担当課と連携して保護した事例",
+      "diagram": "被虐待者（本人・30歳代女性・精神障害）と、虐待者である父親（60歳代・身体的・心理的虐待）、母親。本人を二重円、世帯を破線楕円で示す。",
+      "key": "kshogaisha-05",
+      "source_id": "kanagawa_shogaisha",
+      "source": {
+        "title": "障害者虐待対応事例集",
+        "publisher": "神奈川県 保健福祉局 福祉部 障害福祉課",
+        "published": "平成29年（2017年）3月",
+        "url": "https://www.pref.kanagawa.jp/documents/97750/1230252_4456333_misc.pdf",
+        "pdf_page": 14,
+        "material_type": "都道府県の障害者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "心理的虐待",
+          "分離"
+        ],
+        "structure": [
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "世帯構成図",
+          "本人強調（二重枠）",
+          "同居枠（破線楕円）",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 532,
+        "height": 264
+      }
+    },
+    {
+      "id": "ex-078",
+      "file": "images/ex-078.png",
+      "title": "身寄りなし高齢者の転居に伴う法定後見制度の申立て事例",
+      "diagram": "Aさん（90歳男性・アルツハイマー型認知症・要介護1）。40年前に離婚した元妻と長女は音信不通。本人を二重四角・円で強調し、死亡した親族と元妻・長女を配置。",
+      "key": "nagaoka-01",
+      "source_id": "nagaoka",
+      "source": {
+        "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+        "publisher": "新潟県長岡市",
+        "published": "令和8年（2026年）3月",
+        "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+        "pdf_page": 3,
+        "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "身寄りなし支援",
+          "成年後見制度"
+        ],
+        "structure": [
+          "死別",
+          "離婚",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "ジェノグラム",
+          "本人強調（二重枠・円）",
+          "死亡（黒塗り）",
+          "年齢・疾患・続柄ラベル",
+          "婚姻線・離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 598,
+        "height": 315
+      }
+    },
+    {
+      "id": "ex-079",
+      "file": "images/ex-079.png",
+      "title": "両親死去後、兄弟、親戚、友人も居なく、近所付き合いもなく孤独となった事例",
+      "diagram": "Bさん（75歳男性・胃がん・要介護2）。死亡した両親・兄弟、子どもの頃に一度会った叔父（96歳）を配置し、本人を二重四角・円で強調。身寄りのない孤独な状況を描く。",
+      "key": "nagaoka-02",
+      "source_id": "nagaoka",
+      "source": {
+        "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+        "publisher": "新潟県長岡市",
+        "published": "令和8年（2026年）3月",
+        "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+        "pdf_page": 5,
+        "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "身寄りなし支援",
+          "成年後見制度"
+        ],
+        "structure": [
+          "死別",
+          "きょうだい関係",
+          "介護状況"
+        ],
+        "symbols": [
+          "ジェノグラム",
+          "本人強調（二重枠・円）",
+          "死亡（黒塗り）",
+          "年齢・疾患・続柄ラベル",
+          "婚姻線・離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 677,
+        "height": 312
+      }
+    },
+    {
+      "id": "ex-080",
+      "file": "images/ex-080.png",
+      "title": "本人と息子の二人暮らし。本人が体調を崩したことをきっかけに、息子が終活を考えた事例",
+      "diagram": "Cさん（84歳女性・脳梗塞・要介護3）、死亡した夫、同居する息子（64歳・通院が必要）、遠方（県外）の弟（80歳）を配置。本人を二重枠で示し、同居枠で本人と息子を囲む。",
+      "key": "nagaoka-03",
+      "source_id": "nagaoka",
+      "source": {
+        "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+        "publisher": "新潟県長岡市",
+        "published": "令和8年（2026年）3月",
+        "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+        "pdf_page": 7,
+        "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "身寄りなし支援",
+          "成年後見制度"
+        ],
+        "structure": [
+          "死別",
+          "介護状況"
+        ],
+        "symbols": [
+          "ジェノグラム",
+          "本人強調（二重枠・円）",
+          "死亡（黒塗り）",
+          "年齢・疾患・続柄ラベル",
+          "婚姻線・離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 618,
+        "height": 274
+      }
+    },
+    {
+      "id": "ex-081",
+      "file": "images/ex-081.png",
+      "title": "支援拒否が強く認知機能低下が疑われる独居高齢者の事例",
+      "diagram": "Eさん（90歳男性・高血圧・介護度なし）。2年前に妻が他界し、子どもはなく近隣に頼れる親族もいない。本人を二重四角・円で強調し、他界した妻（黒塗り）を配置。",
+      "key": "nagaoka-04",
+      "source_id": "nagaoka",
+      "source": {
+        "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+        "publisher": "新潟県長岡市",
+        "published": "令和8年（2026年）3月",
+        "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+        "pdf_page": 10,
+        "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "身寄りなし支援",
+          "成年後見制度"
+        ],
+        "structure": [
+          "死別",
+          "介護状況"
+        ],
+        "symbols": [
+          "ジェノグラム",
+          "本人強調（二重枠・円）",
+          "死亡（黒塗り）",
+          "年齢・疾患・続柄ラベル",
+          "婚姻線・離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 532,
+        "height": 224
+      }
+    },
+    {
+      "id": "ex-082",
+      "file": "images/ex-082.png",
+      "title": "身寄りのない高齢者の施設入所の事例",
+      "diagram": "Fさん（94歳女性・脳梗塞・腰椎圧迫骨折・要介護4）。夫は60代で他界し、一人暮らし。本人を二重円・円で強調し、他界した夫（黒塗り）を配置。",
+      "key": "nagaoka-05",
+      "source_id": "nagaoka",
+      "source": {
+        "title": "長岡市身寄りのない人への支援に関するガイドライン 事例集",
+        "publisher": "新潟県長岡市",
+        "published": "令和8年（2026年）3月",
+        "url": "https://www.city.nagaoka.niigata.jp/fukushi/cate11/file/guidelines-07.pdf",
+        "pdf_page": 12,
+        "material_type": "自治体の身寄りなし支援ガイドライン事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "身寄りなし支援",
+          "成年後見制度"
+        ],
+        "structure": [
+          "単身世帯",
+          "死別",
+          "介護状況"
+        ],
+        "symbols": [
+          "ジェノグラム",
+          "本人強調（二重枠・円）",
+          "死亡（黒塗り）",
+          "年齢・疾患・続柄ラベル",
+          "婚姻線・離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "長岡市が公開する行政資料からの引用。著作権は長岡市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 494,
+        "height": 231
+      }
+    },
+    {
+      "id": "ex-083",
+      "file": "images/ex-083.png",
+      "title": "複合的な問題を抱え、経済的虐待とネグレクトが混在するケース",
+      "diagram": "被虐待者（本人・80歳代男性・要介護5・認知症IIIb）と、虐待者の長男（40代）。妻（主たる介護者）、長男夫婦、孫と同居。3人の息子がいる。世帯枠と虐待者・被虐待者ラベルを配置。",
+      "key": "kanagawa_h23-01",
+      "source_id": "kanagawa_h23",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集",
+        "publisher": "神奈川県",
+        "published": "平成23年（2011年）8月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/369358.pdf",
+        "pdf_page": 6,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "経済的虐待",
+          "ネグレクト"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "主たる介護者ラベル",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 578,
+        "height": 468
+      }
+    },
+    {
+      "id": "ex-084",
+      "file": "images/ex-084.png",
+      "title": "強制分離後の養護者支援を試みて",
+      "diagram": "被虐待者（本人・80歳代女性・要介護4・認知症IIa・大腿骨骨折）と、虐待者である70歳代の元夫。40年来同居を続け、元夫には別の元妻との間に娘がいる。離婚・婚姻・世帯枠を配置。",
+      "key": "kanagawa_h23-02",
+      "source_id": "kanagawa_h23",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集",
+        "publisher": "神奈川県",
+        "published": "平成23年（2011年）8月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/369358.pdf",
+        "pdf_page": 11,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待",
+          "分離後支援"
+        ],
+        "structure": [
+          "離婚",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "主たる介護者ラベル",
+          "死亡（黒塗り）",
+          "離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 689,
+        "height": 376
+      }
+    },
+    {
+      "id": "ex-085",
+      "file": "images/ex-085.png",
+      "title": "家庭内で繰返される母親と自分の娘への暴力行為",
+      "diagram": "被虐待者（本人・70歳代女性・要介護3・認知症IIb）、虐待者である50代の娘、中学生の孫娘の3人暮らし。別居の息子を配置。世帯枠と虐待方向を示す。",
+      "key": "kanagawa_h23-03",
+      "source_id": "kanagawa_h23",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集",
+        "publisher": "神奈川県",
+        "published": "平成23年（2011年）8月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/369358.pdf",
+        "pdf_page": 16,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的虐待"
+        ],
+        "structure": [
+          "多人数世帯",
+          "別居家族",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "主たる介護者ラベル",
+          "死亡（黒塗り）",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 600,
+        "height": 483
+      }
+    },
+    {
+      "id": "ex-086",
+      "file": "images/ex-086.png",
+      "title": "精神疾患のある息子から、脅迫的に金銭の無心をされる",
+      "diagram": "被虐待者（本人・70歳代男性・脳梗塞後遺症・介護申請なし）、妻（主たる介護者）、虐待者である40代の長男（アルコール依存症・統合失調症・無職）が賃貸アパートに同居。世帯枠を配置。",
+      "key": "kanagawa_h23-04",
+      "source_id": "kanagawa_h23",
+      "source": {
+        "title": "養護者による高齢者虐待対応事例集",
+        "publisher": "神奈川県",
+        "published": "平成23年（2011年）8月",
+        "url": "https://www.pref.kanagawa.jp/uploaded/attachment/369358.pdf",
+        "pdf_page": 20,
+        "material_type": "都道府県の高齢者虐待対応事例集（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "心理的虐待",
+          "経済的虐待"
+        ],
+        "structure": [
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者ラベル",
+          "虐待方向矢印",
+          "世帯枠（破線）",
+          "主たる介護者ラベル",
+          "死亡（黒塗り）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "神奈川県が公開する行政資料からの引用。著作権は神奈川県に帰属し、二次利用条件は同県のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 597,
+        "height": 416
+      }
+    },
+    {
+      "id": "ex-087",
+      "file": "images/ex-087.png",
+      "title": "事例1 ＜経済的虐待・分離なし＞",
+      "diagram": "本人（80代男性・要介護1・認知症あり）と、50代の無職の娘の2人暮らし。他に頼れる親族はなく孤立。本人の年金を娘が管理し、通所介護料の滞納から経済的虐待の疑い。",
+      "key": "tateyama-01",
+      "source_id": "tateyama",
+      "source": {
+        "title": "館山市高齢者虐待対応マニュアル（第3版）",
+        "publisher": "千葉県館山市（編集：館山市地域包括支援センターたてやま）",
+        "published": "平成29年（2017年）5月",
+        "url": "https://www.city.tateyama.chiba.jp/files/300308977.pdf",
+        "pdf_page": 68,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "経済的虐待"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者記号",
+          "同居枠（楕円）",
+          "死亡（黒塗り）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "館山市が公開する行政資料からの引用。著作権は館山市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 482,
+        "height": 560
+      }
+    },
+    {
+      "id": "ex-088",
+      "file": "images/ex-088.png",
+      "title": "事例2 ＜身体的・心理的虐待：分離なし＞",
+      "diagram": "本人（79歳女性・要介護1・認知症IIb）と、同い年の夫の2人暮らし。夫が日常の介護を担うが、食事やリハビリをめぐり怒鳴る・叩くなどの身体的・心理的虐待。",
+      "key": "tateyama-02",
+      "source_id": "tateyama",
+      "source": {
+        "title": "館山市高齢者虐待対応マニュアル（第3版）",
+        "publisher": "千葉県館山市（編集：館山市地域包括支援センターたてやま）",
+        "published": "平成29年（2017年）5月",
+        "url": "https://www.city.tateyama.chiba.jp/files/300308977.pdf",
+        "pdf_page": 70,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的・心理的虐待"
+        ],
+        "structure": [
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者記号",
+          "同居枠（楕円）",
+          "死亡（黒塗り）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "館山市が公開する行政資料からの引用。著作権は館山市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 657,
+        "height": 271
+      }
+    },
+    {
+      "id": "ex-089",
+      "file": "images/ex-089.png",
+      "title": "事例3 ＜身体的・心理的虐待・ネグレクト：分離あり＞",
+      "diagram": "本人（80代女性・要介護1）と、60代の二男の2人暮らし。長男は海外在住で支援困難。二男による身体的・心理的虐待とネグレクト、警察通報後に入所分離となった事例。",
+      "key": "tateyama-03",
+      "source_id": "tateyama",
+      "source": {
+        "title": "館山市高齢者虐待対応マニュアル（第3版）",
+        "publisher": "千葉県館山市（編集：館山市地域包括支援センターたてやま）",
+        "published": "平成29年（2017年）5月",
+        "url": "https://www.city.tateyama.chiba.jp/files/300308977.pdf",
+        "pdf_page": 72,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的・心理的虐待",
+          "ネグレクト",
+          "分離"
+        ],
+        "structure": [
+          "施設・GH入所",
+          "介護状況"
+        ],
+        "symbols": [
+          "被虐待者・虐待者記号",
+          "同居枠（楕円）",
+          "死亡（黒塗り）",
+          "続柄・年齢ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "館山市が公開する行政資料からの引用。著作権は館山市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 475,
+        "height": 454
+      }
+    },
+    {
+      "id": "ex-090",
+      "file": "images/ex-090.png",
+      "title": "事例1 夫からの虐待が疑われた事例",
+      "diagram": "本人（80代女性・車椅子）と、虐待者である80代の夫の2人暮らし。長男は道外在住。夫による身体的・心理的虐待（叩く、包丁で脅す、怒鳴る等）が疑われる事例。",
+      "key": "otaru-01",
+      "source_id": "otaru",
+      "source": {
+        "title": "小樽市 高齢者虐待対応マニュアル 地域包括支援センター・居宅介護事業所編",
+        "publisher": "北海道小樽市",
+        "published": "令和4年（2022年）4月",
+        "url": "https://www.city.otaru.lg.jp/docs/2020110300201/file_contents/koureisyagyakutaimanyuaru.pdf",
+        "pdf_page": 15,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的・心理的虐待"
+        ],
+        "structure": [
+          "同居世帯"
+        ],
+        "symbols": [
+          "青色パネル枠",
+          "本人強調（◎）",
+          "死亡（■）",
+          "男性□・女性○",
+          "同居枠（青破線）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "小樽市が公開する行政資料からの引用。著作権は小樽市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 437,
+        "height": 236
+      }
+    },
+    {
+      "id": "ex-091",
+      "file": "images/ex-091.png",
+      "title": "事例2 娘からの虐待が疑われた事例",
+      "diagram": "本人（70歳女性・要介護2・歩行不安定）と、別居する娘（虐待者：身体的・心理的虐待）。本人は自宅での生活継続を希望し、同居・別居の関係と娘の関わりを配置。",
+      "key": "otaru-02",
+      "source_id": "otaru",
+      "source": {
+        "title": "小樽市 高齢者虐待対応マニュアル 地域包括支援センター・居宅介護事業所編",
+        "publisher": "北海道小樽市",
+        "published": "令和4年（2022年）4月",
+        "url": "https://www.city.otaru.lg.jp/docs/2020110300201/file_contents/koureisyagyakutaimanyuaru.pdf",
+        "pdf_page": 17,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "身体的・心理的虐待"
+        ],
+        "structure": [
+          "別居家族",
+          "介護状況"
+        ],
+        "symbols": [
+          "青色パネル枠",
+          "本人強調（◎）",
+          "死亡（■）",
+          "男性□・女性○",
+          "同居枠（青破線）",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "小樽市が公開する行政資料からの引用。著作権は小樽市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 428,
+        "height": 236
+      }
+    },
+    {
+      "id": "ex-092",
+      "file": "images/ex-092.png",
+      "title": "事例4 息子夫婦からの虐待が疑われた事例",
+      "diagram": "本人（認知症の進行により意思確認不可・要介護）の家に息子夫婦が同居を開始。以降、食事・金銭・住環境が悪化し、ネグレクト・経済的虐待が疑われる事例。弟夫婦の支援も拒否。",
+      "key": "otaru-04",
+      "source_id": "otaru",
+      "source": {
+        "title": "小樽市 高齢者虐待対応マニュアル 地域包括支援センター・居宅介護事業所編",
+        "publisher": "北海道小樽市",
+        "published": "令和4年（2022年）4月",
+        "url": "https://www.city.otaru.lg.jp/docs/2020110300201/file_contents/koureisyagyakutaimanyuaru.pdf",
+        "pdf_page": 21,
+        "material_type": "自治体の高齢者虐待対応マニュアル（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "高齢者虐待対応",
+          "養護者支援",
+          "ネグレクト",
+          "経済的虐待"
+        ],
+        "structure": [
+          "夫婦世帯",
+          "健康・障害課題",
+          "介護状況"
+        ],
+        "symbols": [
+          "青色パネル枠",
+          "本人強調（◎）",
+          "死亡（■）",
+          "男性□・女性○",
+          "同居枠（青破線）"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "小樽市が公開する行政資料からの引用。著作権は小樽市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 527,
+        "height": 236
+      }
+    },
+    {
+      "id": "ex-093",
+      "file": "images/ex-093.png",
+      "title": "事例1：多機関連携を通じて養護者の飲酒問題と経済的困窮への支援を行い、家族の再統合を図った事例",
+      "diagram": "被虐待者（姉19歳・知的障害軽度）、妹14歳（中学2年・発達障害傾向）、養護者である父親54歳（無職・アルコール多飲・借金）。母親は急逝（死亡表示）。同居家族・関係者・虐待方向の凡例付き。",
+      "key": "mhlw-01",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 53,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "性的虐待",
+          "心理的虐待",
+          "放棄・放置"
+        ],
+        "structure": [
+          "死別",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 615,
+        "height": 706
+      }
+    },
+    {
+      "id": "ex-094",
+      "file": "images/ex-094.png",
+      "title": "事例2：長年暴力が繰り返されていて、介入拒否がある家族に対して、家族のキーパーソンが抱える課題に寄り添い、関係機関と協力しながら虐待の再発防止を継続している事例",
+      "diagram": "被虐待者（兄34歳・知的障害重度・行動障害）、養護者である父61歳・母57歳、同居する弟31歳。家族は配送作業のアルバイトで生計を立て、親族・近隣から孤立。身体的虐待。",
+      "key": "mhlw-02",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 74,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "身体的虐待"
+        ],
+        "structure": [
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 533,
+        "height": 631
+      }
+    },
+    {
+      "id": "ex-095",
+      "file": "images/ex-095.png",
+      "title": "事例3：養護者の生活安定に向けた支援（養護者の障害者手帳取得・生活保護受給につなぐ）を通じて、虐待の解消を図った事例",
+      "diagram": "被虐待者（妹47歳・身体障害2級・在宅ワーク）、養護者である母77歳（要支援1）、同居する兄49歳（脳梗塞後遺症・離婚・無職）。兄の同居開始後に身体的・心理的・経済的虐待が生じた事例。",
+      "key": "mhlw-03",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 78,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "身体的虐待",
+          "心理的虐待",
+          "経済的虐待"
+        ],
+        "structure": [
+          "離婚",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル",
+          "離婚線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 498,
+        "height": 618
+      }
+    },
+    {
+      "id": "ex-096",
+      "file": "images/ex-096.png",
+      "title": "事例4：専門職のいない、且つ、障害者虐待対応が初めての自治体において、都道府県と、既に信頼関係のある関係者の協力を得ながら、精神障害のある養護者と関係構築を行った事例",
+      "diagram": "被虐待者（息子26歳・知的障害中度・自閉症・強度行動障害）、養護者である母55歳（精神障害・サービス拒否）、父58歳（タクシー運転手・胆石手術入院）。地域から孤立し、放棄・放置の事例。",
+      "key": "mhlw-04",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 82,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "放棄・放置"
+        ],
+        "structure": [
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 536,
+        "height": 676
+      }
+    },
+    {
+      "id": "ex-097",
+      "file": "images/ex-097.png",
+      "title": "事例5：長年引きこもり状態にあった被虐待者を支援に繋ぎ、家族にも外部との接点を作り、それぞれの自立を促した事例",
+      "diagram": "被虐待者（姉38歳・知的障害重度・自閉症・引きこもり）、弟35歳（統合失調症・自傷他害）、養護者である母68歳・父75歳。家族は地域・外部から孤立し、放棄・放置の事例。",
+      "key": "mhlw-05",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 86,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "放棄・放置"
+        ],
+        "structure": [
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 498,
+        "height": 791
+      }
+    },
+    {
+      "id": "ex-098",
+      "file": "images/ex-098.png",
+      "title": "事例6：ネグレクトの認識がない被虐待者・養護者に対し、一時保護を行い、異なる環境での生活を通じて、今までの生活のふりかえりと気づきを促した事例",
+      "diagram": "被虐待者（夫51歳・知的障害軽度）、養護者である妻52歳（精神障害・未認定）、別居する息子21歳（知的障害軽度・自立就労）。妻の父は死亡、母は施設入所。ごみ屋敷化とネグレクトの事例。",
+      "key": "mhlw-06",
+      "source_id": "mhlw",
+      "source": {
+        "title": "平成30年度障害者総合福祉推進事業「障害者虐待の未然防止等に関する研究事業」報告書",
+        "publisher": "厚生労働省（調査受託：一般財団法人日本総合研究所）",
+        "published": "平成31年（2019年）3月",
+        "url": "https://www.mhlw.go.jp/content/12200000/000521800.pdf",
+        "pdf_page": 90,
+        "material_type": "国の障害者福祉推進事業報告書（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "障害者虐待対応",
+          "養護者支援",
+          "多機関連携",
+          "放棄・放置",
+          "一時保護"
+        ],
+        "structure": [
+          "死別",
+          "別居家族",
+          "施設・GH入所",
+          "健康・障害課題"
+        ],
+        "symbols": [
+          "同居家族・関係者ラベル",
+          "虐待方向矢印",
+          "本人強調（二重枠）",
+          "死亡（黒塗り）",
+          "年齢・続柄ラベル",
+          "別居線"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "厚生労働省が公開する報告書からの引用。著作権は発行元に帰属し、二次利用条件は国のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 554,
+        "height": 803
+      }
+    },
+    {
+      "id": "ex-099",
+      "file": "images/ex-099.png",
+      "title": "家族構成図・ジェノグラム（記載例）",
+      "diagram": "75歳・肺気腫の男性（死亡表示）、80歳・高血圧症の女性、58歳（県外）、8歳（病死・黒塗り）、42歳（市内）とその配偶者・子ども2人、二重円で示した本人（同居枠）を配置したジェノグラムの記載例。",
+      "key": "fukushiokayama-01",
+      "source_id": "fukushiokayama",
+      "source": {
+        "title": "【演習】アセスメントから居宅サービス計画原案作成 ～Eさん事例（下巻P424～）を活用して～",
+        "publisher": "岡山県社会福祉協議会",
+        "published": "平成29年度（2017年度）実務・更新・再研修資料",
+        "url": "https://www.fukushiokayama.or.jp/files/8715/1754/7926/E.pdf",
+        "pdf_page": 4,
+        "material_type": "社会福祉協議会の研修教材（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ジェノグラム記載例",
+          "研修教材"
+        ],
+        "structure": [
+          "死別",
+          "きょうだい関係"
+        ],
+        "symbols": [
+          "本人強調（二重円・二重四角）",
+          "死亡（黒塗り）",
+          "同居枠（点線楕円）",
+          "年齢・疾患・居住地ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "岡山県社会福祉協議会が公開する研修資料からの引用。著作権は同協議会に帰属し、二次利用条件は同協議会の利用条件に従う。",
+      "image": {
+        "width": 1064,
+        "height": 606
+      }
+    },
+    {
+      "id": "ex-100",
+      "file": "images/ex-100.png",
+      "title": "ジェノグラム記載例（今治市）",
+      "diagram": "95歳の女性（二重円・本人）、72歳のキーパーソン／主介護者、70歳の女性と配偶者、45歳（県在住・年2回帰省）と44歳の妻・20歳の娘、40歳の副介護者（フルタイム勤務・同居）と15歳の子（高校1年）、離婚した40歳の元夫を配置した多世代の記載例。",
+      "key": "imabari-01",
+      "source_id": "imabari",
+      "source": {
+        "title": "～とにかく書こう！ジェノグラムとエコマップ～",
+        "publisher": "今治市・地域包括支援センター主任ケアマネ部会",
+        "published": "Ver.1 2020年3月31日",
+        "url": "https://www.city.imabari.ehime.jp/kaigo/center/yosiki/assessment_siryo02.pdf",
+        "pdf_page": 1,
+        "material_type": "自治体のジェノグラム・エコマップ記入例（PDF）"
+      },
+      "tags": {
+        "purpose": [
+          "ジェノグラム記載例",
+          "研修教材"
+        ],
+        "structure": [
+          "離婚",
+          "介護状況"
+        ],
+        "symbols": [
+          "本人強調（二重円）",
+          "死亡（黒塗り）",
+          "婚姻線・離婚線・同居線",
+          "キーパーソン（☆）",
+          "主介護者・副介護者",
+          "同居囲み",
+          "年齢・居住地ラベル"
+        ],
+        "rights": [
+          "公的機関公開資料",
+          "出典明記必須",
+          "二次利用条件未確認"
+        ]
+      },
+      "rights_note": "今治市が公開する行政資料からの引用。著作権は今治市に帰属し、二次利用条件は同市のウェブサイト利用規約に従う。",
+      "image": {
+        "width": 985,
+        "height": 832
+      }
+    }
+  ]
+}

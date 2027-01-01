@@ -7,9 +7,14 @@ site_dir: dist/docs
 nav:
   - ホーム: index.md
   - DSL: dsl.md
+  - 人物レイアウトの設計: layout-design.md
   - ツール: tools.md
   - 開発の経緯と設計の背景: design-background.md
   - FHIR との対応: fhir-mapping.md
+  - 参考資料:
+      - Vercel への接続・デプロイ手順: vercel-deploy.md
+      - ジェノグラム事例100件: genogram-examples/index.md
+      - ジェノグラムの参考リンク集: genogram-examples/genogram_links.md
 theme:
   name: material
   palette:

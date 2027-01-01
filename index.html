@@ -14,12 +14,66 @@
       <div class="actions">
         <a class="docs-link" href="https://jp-one.github.io/caregram/docs/">ドキュメント</a>
         <button id="btn-share" type="button">共有URLをコピー</button>
+        <button id="btn-share-api" type="button">API共有URL</button>
         <button id="btn-view-only" type="button">Viewer表示</button>
         <button id="btn-export-svg" type="button">SVG保存</button>
         <button id="btn-export-png" type="button">PNG保存</button>
-        <button id="btn-export-emf" type="button">EMF保存</button>
       </div>
     </header>
+
+    <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-dialog-title">
+      <div class="share-dialog-header">
+        <h2 id="share-dialog-title">API共有URL（DSL / SVG / PNG）</h2>
+        <button id="btn-close-share-dialog" type="button" class="dialog-close" aria-label="閉じる">×</button>
+      </div>
+      <div class="share-dialog-body">
+        <p class="share-note">
+          URLパラメータに圧縮済みDSLを含めて返却形式を切り替えます。共有前に個人を特定できる情報を匿名化してください。
+        </p>
+        <label class="field">
+          <span class="field-label">共有APIのエンドポイントURL</span>
+          <input
+            id="share-api-url"
+            type="url"
+            placeholder="https://your-project.vercel.app/api/share"
+            autocomplete="off"
+          />
+          <span class="field-hint">設定値はこのブラウザ（localStorage）に保存されます。</span>
+        </label>
+        <fieldset class="field">
+          <legend class="field-label">返却形式（format）</legend>
+          <div class="format-options">
+            <label><input type="radio" name="share-format" value="svg" checked /> SVG</label>
+            <label><input type="radio" name="share-format" value="png" /> PNG</label>
+            <label><input type="radio" name="share-format" value="dsl" /> DSL</label>
+          </div>
+        </fieldset>
+        <div class="field-row">
+          <label class="field field-inline">
+            <span class="field-label">PNG倍率（scale）</span>
+            <select id="share-png-scale" disabled>
+              <option value="1">1x</option>
+              <option value="2" selected>2x</option>
+              <option value="3">3x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label class="checkbox-label">
+            <input id="share-download" type="checkbox" />
+            ダウンロード形式で返す（download=1）
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">生成された共有URL</span>
+          <input id="share-generated-url" type="text" readonly placeholder="エンドポイントURLを入力すると生成されます" />
+        </label>
+        <div id="share-dialog-status" class="share-dialog-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="share-dialog-footer">
+        <button id="btn-open-api-share" type="button" disabled>新しいタブで開く</button>
+        <button id="btn-copy-api-share" type="button" class="btn-primary" disabled>URLをコピー</button>
+      </div>
+    </dialog>
 
     <main class="workspace" id="workspace">
       <section class="editor-pane" id="editor-pane">
