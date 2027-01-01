@@ -24,6 +24,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - Viewer 表示では DSL エディターを隠し、図のみを表示します。ボタンで編集表示に戻せます。
 - SVG 保存では現在の描画結果を SVG 形式で保存します。ジェノグラムとエコマップの両方を含みます。
 - PNG 保存では白背景の PNG を 2 倍の解像度で生成します。
+- MHT 保存では、現在の図の共有 URL（`#v1:...`）へのリンクと SVG 画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram.mht`）を生成します。HTML パートは `quoted-printable`、SVG パートは `image/svg+xml`（`base64`）として格納し、ブラウザー内のみで生成します。
 
 ## 3. 共有 URL
 

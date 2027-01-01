@@ -12,11 +12,11 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
 - **共有API（Vercel Functions）**: `/api?d=v1:...&format=dsl|svg|png` で DSL / SVG / PNG を返却。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
-- **帳票向け出力**: SVG / 高解像度PNG（2x）ダウンロード対応。
+- **帳票向け出力**: SVG / 高解像度PNG（2x） / MHT（共有URLリンク＋SVG）ダウンロード対応。
 
 ## 使い方
 1. エディターのサンプルを参考に Caregram DSL（YAML / JSON）を入力すると、プレビューが自動更新されます。
-2. **SVG保存**または**PNG保存**で図をダウンロードできます。
+2. **SVG保存**、**PNG保存**、または**MHT保存**（共有URLへのリンクとSVGを含む単一ファイル）で図をダウンロードできます。
 3. **共有URLをコピー**で入力内容を含むURLを共有できます。共有前に個人を特定できる情報を匿名化してください。
 4. **Viewer表示**でエディターを隠して図だけを表示できます。
 
