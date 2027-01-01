@@ -476,7 +476,7 @@ ecomaps:
   assert.ok(svg.includes("p1"));
 });
 
-test("レンダラーが人物記号・虐待矢印・エコマップ線と凡例を描画する", () => {
+test("レンダラーが人物記号・虐待矢印・エコマップ線を描画する", () => {
   const { ast } = parseCaregram(`
 meta:
   as_of: 2026-12-28
@@ -499,8 +499,8 @@ ecomaps:
   assert.ok(svg.includes("毎日 &lt;支援&gt;"));
   assert.ok(svg.includes("葛藤"));
   assert.ok(svg.includes("虐待"));
-  assert.ok(svg.includes("凡例（エコマップ）"));
-  assert.ok(svg.includes("基準日: 2026-12-28"));
+  assert.ok(!svg.includes("凡例（エコマップ）"));
+  assert.ok(!svg.includes("基準日:"));
   assert.ok(svg.includes('fill="#24292f"'));
   assert.ok(svg.includes("主"));
   assert.ok(!svg.includes("主介護"));
@@ -622,12 +622,7 @@ test("エコマップは常に曲線で描画され、人物記号と関係直�
   const legendPaths = [
     ...svg.matchAll(/<path\b[^>]*data-role="ecomap-legend"[^>]*\/>/g),
   ];
-  assert.equal(legendPaths.length, 6);
-  for (const legend of legendPaths) {
-    assert.ok(/ C | Q /.test(legend[0]));
-    const legendD = /d="([^"]+)"/.exec(legend[0])?.[1] ?? "";
-    assert.ok(!/[A-Za-z]/.test(legendD.replace(/[MCQZ]/g, "")));
-  }
+  assert.equal(legendPaths.length, 0);
 });
 
 test("エコマップは人物の補足情報を可能な限り避ける", () => {
@@ -726,7 +721,7 @@ test("エコマップの端点は人物中心方向に沿い、曲線は全体�
   const layout = computeLayout(ast);
   const center = {
     x: layout.width / 2,
-    y: (layout.height - 118) / 2,
+    y: layout.height / 2,
   };
   const svg = renderCaregramSVG(ast);
   const curves = extractEcomapCurves(svg);
@@ -827,12 +822,11 @@ ecomaps:
 test("世帯はアメーバ状の閉曲線で members だけを囲み、fill を反映する", () => {
   const { ast } = parseCaregram(SAMPLE_DSL);
   const layout = computeLayout(ast);
-  const legendHeight = ast.ecomaps.length > 0 ? 118 : 0;
   const bounds = {
     minX: 50,
     minY: 50,
     maxX: layout.width - 50,
-    maxY: layout.height - legendHeight - 40,
+    maxY: layout.height - 40,
   };
 
   for (const household of ast.households) {
@@ -903,7 +897,7 @@ test("3人世帯はメンバー全体を包む広い角丸三角形になり、�
     minX: 50,
     minY: 50,
     maxX: layout.width - 50,
-    maxY: layout.height - 162,
+    maxY: layout.height - 44,
   });
   assert.equal(outline.loops.length, 1);
   const loop = outline.loops[0];
@@ -1067,7 +1061,7 @@ test("隣接する世帯の囲みは重ならず、広がりすぎない", () =>
       minX: 50,
       minY: 50,
       maxX: layout.width - 50,
-      maxY: layout.height - 162,
+      maxY: layout.height - 44,
     });
     assert.equal(outline.loops.length, 1);
     loopsByHousehold.set(household.id, outline.loops);
@@ -1153,7 +1147,7 @@ test("世帯の囲みは非メンバーの人物記号から広めの余白を�
   );
 });
 
-test("ecomaps が空なら凡例を描画しない", () => {
+test("ecomaps の有無にかかわらず凡例を描画しない", () => {
   const { ast } = parseCaregram(`
 persons:
   p1: { sex: F }
@@ -1163,6 +1157,23 @@ relations:
 `);
   const svg = renderCaregramSVG(ast);
   assert.ok(!svg.includes("凡例（エコマップ）"));
+  assert.ok(!svg.includes('data-role="ecomap-legend"'));
+
+  const withEcomap = parseCaregram(`
+meta:
+  as_of: 2026-12-28
+persons:
+  p1: { sex: F }
+  p2: { sex: M }
+relations:
+  - { type: married, from: [p1], to: [p2] }
+ecomaps:
+  - { from: p1, to: p2, line: strong }
+`).ast;
+  const svgWithEcomap = renderCaregramSVG(withEcomap);
+  assert.ok(!svgWithEcomap.includes("凡例（エコマップ）"));
+  assert.ok(!svgWithEcomap.includes('data-role="ecomap-legend"'));
+  assert.ok(!svgWithEcomap.includes("基準日:"));
 });
 
 test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {

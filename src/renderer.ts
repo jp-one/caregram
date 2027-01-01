@@ -8,7 +8,6 @@ import type {
 import { computeLayout, type LayoutResult, type NodePos } from "./layout";
 import {
   buildHouseholdOutline,
-  catmullRomPath,
   cubicPoint,
   routeEcomapCurve,
   type Point,
@@ -19,11 +18,10 @@ import {
 const PERSON_RADIUS = 22;
 const PERSON_ENDPOINT_RADIUS = 28;
 const PERSON_SYMBOL_CLEARANCE = 12;
-const LEGEND_HEIGHT = 118;
 const KINSHIP_BASE_FONT_SIZE = 12.0;
 const KINSHIP_DOUBLE_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.2;
 const KINSHIP_COMPACT_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.0;
-const KINSHIP_FIT_MARGIN = 2;
+const KINSHIP_FIT_MARGIN = 6;
 
 function esc(value: string): string {
   return value
@@ -225,7 +223,7 @@ function renderPerson(person: Person, pos: NodePos): string[] {
   if (person.kinship && person.kinship.trim() !== "") {
     const size = kinshipFontSize(person.kinship);
     parts.push(
-      `<text x="${f(pos.x)}" y="${f(pos.y + size * 0.38)}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${isBlack ? "#ffffff" : "#1f2328"}">${esc(person.kinship)}</text>`,
+      `<text x="${f(pos.x)}" y="${f(pos.y + size * 0.38)}" text-anchor="middle" font-size="${size.toFixed(2)}" font-weight="600" fill="${isBlack ? "#ffffff" : "#1f2328"}">${esc(person.kinship)}</text>`,
     );
   }
 
@@ -334,12 +332,11 @@ function renderEcomaps(
 ): { lines: string[]; labels: string[] } {
   const lines: string[] = [];
   const labels: string[] = [];
-  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
   const bounds = {
     minX: 8,
     maxX: Math.max(8, layout.width - 8),
     minY: 38,
-    maxY: Math.max(38, layout.height - legendHeight - 6),
+    maxY: Math.max(38, layout.height - 6),
   };
   const existingRoutes: Point[][] = [];
   const allNodes = Object.entries(layout.nodes);
@@ -349,7 +346,7 @@ function renderEcomaps(
   });
   const diagramCenter = {
     x: layout.width / 2,
-    y: Math.max(1, layout.height - legendHeight) / 2,
+    y: Math.max(1, layout.height) / 2,
   };
 
   ast.ecomaps.forEach((ec) => {
@@ -411,76 +408,6 @@ function renderEcomaps(
   return { lines, labels };
 }
 
-function legendCurvePath(x: number, baseY: number, stress: boolean): string {
-  if (!stress) {
-    return `M ${f(x)} ${f(baseY)} Q ${f(x + 18)} ${f(baseY - 16)} ${f(x + 36)} ${f(baseY)}`;
-  }
-  const points: Point[] = [];
-  const steps = 16;
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    points.push({
-      x: x + 36 * t,
-      y:
-        baseY +
-        4 *
-          Math.sin(2 * Math.PI * 3 * t) *
-          Math.min(1, Math.sin(Math.PI * t) * 4),
-    });
-  }
-  return catmullRomPath(points, false);
-}
-
-function renderLegend(ast: CaregramAST, layout: LayoutResult): string[] {
-  if (ast.ecomaps.length === 0) return [];
-  const parts: string[] = [];
-  const titleY = layout.height - 92;
-
-  parts.push(
-    `<text x="20" y="${titleY}" font-size="11" font-weight="600" fill="#57606a">凡例（エコマップ）</text>`,
-  );
-  if (ast.meta.as_of) {
-    parts.push(
-      `<text x="${layout.width - 20}" y="${titleY}" text-anchor="end" font-size="11" fill="#57606a">基準日: ${esc(ast.meta.as_of)}</text>`,
-    );
-  }
-
-  const items: Array<{ line: EcomapLine; label: string }> = [
-    { line: "strong", label: "強い関係" },
-    { line: "normal", label: "通常の関係" },
-    { line: "weak", label: "弱い関係" },
-    { line: "stress", label: "ストレス・対立" },
-    { line: "conflict", label: "葛藤" },
-    { line: "abuse", label: "虐待" },
-  ];
-
-  items.forEach((item, index) => {
-    const row = Math.floor(index / 3);
-    const col = index % 3;
-    const x = 20 + col * 200;
-    const baseY = layout.height - 66 + row * 26;
-    const isRed = item.line === "conflict" || item.line === "abuse";
-    const style = ECOMAP_STYLES[item.line];
-    const dash =
-      item.line === "conflict"
-        ? ' stroke-dasharray="5 4"'
-        : item.line === "weak"
-          ? style.dash
-          : "";
-    const stroke = isRed ? "#cf222e" : "#57606a";
-    const width = isRed ? 2 : style.width;
-    const d = legendCurvePath(x, baseY, item.line === "stress");
-    parts.push(
-      `<path data-role="ecomap-legend" d="${d}" fill="none" stroke="${stroke}" stroke-width="${f(width)}"${dash} stroke-linecap="round" stroke-linejoin="round" />`,
-    );
-    parts.push(
-      `<text x="${x + 44}" y="${baseY + 4}" font-size="10.5" fill="#57606a">${esc(item.label)}</text>`,
-    );
-  });
-
-  return parts;
-}
-
 export function renderCaregramSVG(ast: CaregramAST): string {
   const layout = computeLayout(ast);
   const parts: string[] = [];
@@ -507,12 +434,11 @@ export function renderCaregramSVG(ast: CaregramAST): string {
   }
 
   // 同居枠・世帯枠（アメーバ状の曲線）
-  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
   const householdBounds = {
     minX: 50,
     minY: 50,
     maxX: Math.max(50, layout.width - 50),
-    maxY: Math.max(50, layout.height - legendHeight - 40),
+    maxY: Math.max(50, layout.height - 40),
   };
   for (const box of layout.households) {
     const memberIds = new Set(box.household.members);
@@ -555,9 +481,6 @@ export function renderCaregramSVG(ast: CaregramAST): string {
 
   // エコマップの線沿い説明文
   parts.push(...ecomaps.labels);
-
-  // 凡例
-  parts.push(...renderLegend(ast, layout));
 
   parts.push(`</svg>`);
   return parts.join("\n");

@@ -31,7 +31,6 @@ export interface LayoutResult {
 const CELL_SIZE = 170;
 const MARGIN = 95;
 const EXTRA_PADDING = 120;
-const LEGEND_HEIGHT = 118;
 // 列座標は 0.5 マス単位で扱うため、内部では 2 倍した整数（col2）を使う。
 const COL2_PER_CELL = 2;
 
@@ -863,11 +862,10 @@ export function validateLayoutWithRelations(
 
 export function computeLayout(ast: CaregramAST): LayoutResult {
   const ids = Object.keys(ast.persons);
-  const legendHeight = ast.ecomaps.length > 0 ? LEGEND_HEIGHT : 0;
   if (ids.length === 0) {
     return {
       width: 640,
-      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING) + legendHeight,
+      height: Math.max(400, MARGIN * 2 + EXTRA_PADDING),
       nodes: {},
       households: [],
     };
@@ -1066,11 +1064,10 @@ export function computeLayout(ast: CaregramAST): LayoutResult {
       ((maxUsedCol2 - minUsedCol2) / 2) * CELL_SIZE +
       EXTRA_PADDING,
   );
-  const baseHeight = Math.max(
+  const height = Math.max(
     400,
     MARGIN * 2 + (maxUsedRow - minUsedRow) * CELL_SIZE + EXTRA_PADDING,
   );
-  const height = baseHeight + legendHeight;
 
   const nodes: Record<string, NodePos> = {};
   for (const id of ids) {
