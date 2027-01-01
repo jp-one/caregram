@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "src/share.ts"]
+  "include": ["api-src", "src/share.ts"]
 }

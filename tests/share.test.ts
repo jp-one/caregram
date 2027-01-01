@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { decodeCaregramPayload, handleShareRequest } from "../api/share";
+import { decodeCaregramPayload, handleShareRequest } from "../api-src/share";
 import { encodeCaregram } from "../src/encode";
 import { SAMPLE_DSL } from "../src/sample";
 import {
@@ -171,4 +172,34 @@ test("handleShareRequest handles CORS, invalid methods, and error responses", as
   assert.equal(badSvgRes.headers["Cache-Control"], "no-store");
   const errorJson = JSON.parse(String(badSvgRes.body)) as { error: string; details?: string[] };
   assert.ok(Array.isArray(errorJson.details) && errorJson.details.length > 0);
+});
+
+test("bundled api/share.js loads in native Node.js ESM without missing imports", async () => {
+  const encoded = await encodeCaregram(SAMPLE_DSL);
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      [
+        'import { handleShareRequest } from "./api/share.js";',
+        `const url = new URL("https://caregram.vercel.app/api/share");`,
+        `url.searchParams.set("d", ${JSON.stringify(encoded)});`,
+        'url.searchParams.set("format", "svg");',
+        "const res = handleShareRequest(url);",
+        'console.log(JSON.stringify({ status: res.status, contentType: res.headers["Content-Type"], isSvg: String(res.body).startsWith("<svg ") }));',
+      ].join("\n"),
+    ],
+    { encoding: "utf8" },
+  );
+  const parsed = JSON.parse(output.trim()) as {
+    status: number;
+    contentType: string;
+    isSvg: boolean;
+  };
+  assert.deepEqual(parsed, {
+    status: 200,
+    contentType: "image/svg+xml; charset=utf-8",
+    isSvg: true,
+  });
 });

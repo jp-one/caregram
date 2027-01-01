@@ -37,7 +37,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 
 ### 3.2 共有 API（Vercel Functions: DSL / SVG / PNG 切替）
 
-- ステートレスな共有 URL エンドポイントとして `api/share.ts`（Vercel Functions / Node.js ランタイム）を提供します。
+- ステートレスな共有 URL エンドポイントとして `api/share.js`（ソース: `api-src/share.ts`、`npm run build:api` で単一 ESM にバンドル）を API 専用の Vercel Functions（Node.js ランタイム）で提供します。
 - URL パラメータで返却形式を切り替えられます。
   - `d`（必須）: `deflate-raw` + Base64 URL-safe で圧縮した `v1:<データ>`
   - `format`（任意・既定 `svg`）:

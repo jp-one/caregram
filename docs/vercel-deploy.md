@@ -24,14 +24,14 @@ Caregram の共有 API（`api/share.ts`）を Vercel Functions にデプロイ�
    - 一覧に表示されない場合は **Adjust GitHub App Permissions** から対象リポジトリへのアクセスを許可します。
 3. **Configure Project** 画面で以下のように設定します。
 
-| 項目 | 設定値（推奨） | 備考 |
-| --- | --- | --- |
-| **Project Name** | 任意（例: `caregram-share`） | `https://<Project Name>.vercel.app` になります |
-| **Framework Preset** | **Vite**（または **Other**） | **Other** を選ぶと API 専用にできます |
-| **Root Directory** | `./` | リポジトリルートのままにします |
-| **Install Command** | `npm install`（既定） | `@resvg/resvg-js` と Noto Sans JP フォントを取得します |
-| **Build Command** | `npm run build`（Vite の場合） / 空（Other の場合） | `vercel.json` の `includeFiles` により必要なフォントのみ関数に同梱されます |
-| **Output Directory** | `dist`（Vite の場合） | API のみ利用する場合は既定のままでも構いません |
+| 項目                 | 設定値（推奨）                                      | 備考                                                                       |
+| -------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Project Name**     | 任意（例: `caregram-share`）                        | `https://<Project Name>.vercel.app` になります                             |
+| **Framework Preset** | **Vite**（または **Other**）                        | **Other** を選ぶと API 専用にできます                                      |
+| **Root Directory**   | `./`                                                | リポジトリルートのままにします                                             |
+| **Install Command**  | `npm install`（既定）                               | `@resvg/resvg-js` と Noto Sans JP フォントを取得します                     |
+| **Build Command**    | `npm run build`（Vite の場合） / 空（Other の場合） | `vercel.json` の `includeFiles` により必要なフォントのみ関数に同梱されます |
+| **Output Directory** | `dist`（Vite の場合）                               | API のみ利用する場合は既定のままでも構いません                             |
 
 4. 必要に応じて **Settings** → **General** → **Node.js Version** を LTS（20.x 以上）に設定します。
 5. **Deploy** をクリックします。初回ビルドと関数パッケージングが完了すると、Production URL（例: `https://caregram-share.vercel.app`）が発行されます。
@@ -44,10 +44,10 @@ Caregram の共有 API（`api/share.ts`）を Vercel Functions にデプロイ�
 
 Vercel の **Project Settings** → **Environment Variables** で以下を必要に応じて設定できます。
 
-| 変数名 | 用途 | 既定動作 |
-| --- | --- | --- |
-| `CAREGRAM_FONT_PATH` | PNG 生成に使う TTF / OTF フォントのパス（カンマ区切りで複数指定可） | `@expo-google-fonts/noto-sans-jp` の `400Regular` / `600SemiBold` / `700Bold` を自動使用 |
-| `VITE_SHARE_API_URL` | フロントエンドを Vercel 上でビルドする際の「API共有URL」入力欄の初期値 | 未設定（ブラウザの `localStorage` のみ使用） |
+| 変数名               | 用途                                                                   | 既定動作                                                                                 |
+| -------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `CAREGRAM_FONT_PATH` | PNG 生成に使う TTF / OTF フォントのパス（カンマ区切りで複数指定可）    | `@expo-google-fonts/noto-sans-jp` の `400Regular` / `600SemiBold` / `700Bold` を自動使用 |
+| `VITE_SHARE_API_URL` | フロントエンドを Vercel 上でビルドする際の「API共有URL」入力欄の初期値 | 未設定（ブラウザの `localStorage` のみ使用）                                             |
 
 環境変数を変更した場合は **Deployments** から **Redeploy** を実行すると反映されます。
 

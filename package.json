@@ -12,7 +12,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && tsc -p tsconfig.api.json && vite build",
+    "build:api": "esbuild api-src/share.ts --bundle --platform=node --format=esm --target=node20 --external:@resvg/resvg-js --external:yaml --outfile=api/share.js",
+    "build": "tsc && tsc -p tsconfig.api.json && npm run build:api && vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
     "agent:log": "node .agents/scripts/add-agent-history.mjs"
