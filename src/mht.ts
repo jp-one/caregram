@@ -12,6 +12,16 @@ const SVG_FILENAME = "caregram.svg";
 const SVG_CONTENT_ID = "caregram.svg";
 const FROM_SPACE_BYTES = [0x46, 0x72, 0x6f, 0x6d, 0x20] as const;
 
+export function buildMhtFilename(caseId?: string | null): string {
+  const sanitized = (caseId ?? "")
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1f\x7f]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "");
+  return sanitized ? `caregram-${sanitized}.mht` : "caregram.mht";
+}
+
 function escHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

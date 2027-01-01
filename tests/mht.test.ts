@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { encodeCaregram } from "../src/encode";
-import { buildCaregramMht, encodeBase64Mime, encodeQuotedPrintable } from "../src/mht";
+import {
+  buildCaregramMht,
+  buildMhtFilename,
+  encodeBase64Mime,
+  encodeQuotedPrintable,
+} from "../src/mht";
 import { parseCaregram } from "../src/parser";
 import { renderCaregramSVG } from "../src/renderer";
 import { SAMPLE_DSL } from "../src/sample";
@@ -25,6 +30,18 @@ function decodeBase64Mime(encoded: string): string {
   const raw = encoded.replace(/\r\n/g, "");
   return Buffer.from(raw, "base64").toString("utf8");
 }
+
+test("buildMhtFilename formats caregram-[case_id].mht and sanitizes invalid characters", () => {
+  assert.equal(buildMhtFilename("CASE-042"), "caregram-CASE-042.mht");
+  assert.equal(buildMhtFilename("  CASE_001  "), "caregram-CASE_001.mht");
+  assert.equal(buildMhtFilename("2027/01:01 test"), "caregram-2027-01-01-test.mht");
+  assert.equal(buildMhtFilename("事例-001"), "caregram-事例-001.mht");
+  assert.equal(buildMhtFilename(undefined), "caregram.mht");
+  assert.equal(buildMhtFilename(null), "caregram.mht");
+  assert.equal(buildMhtFilename(""), "caregram.mht");
+  assert.equal(buildMhtFilename("   "), "caregram.mht");
+  assert.equal(buildMhtFilename("///..."), "caregram.mht");
+});
 
 test("encodeQuotedPrintable encodes UTF-8, equals, trailing whitespace, and From lines within 76 chars", () => {
   const sample = [

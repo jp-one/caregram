@@ -1,6 +1,6 @@
 import "./style.css";
 import { decodeCaregram, encodeCaregram } from "./encode";
-import { buildCaregramMht } from "./mht";
+import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
@@ -40,6 +40,7 @@ const params = new URLSearchParams(window.location.search);
 
 let currentSvg = "";
 let currentDsl = "";
+let currentCaseId: string | undefined;
 let currentApiShareUrl = "";
 let shareUpdateSeq = 0;
 
@@ -55,6 +56,7 @@ function render(): void {
     const { ast, warnings } = parseCaregram(input.value);
     currentSvg = renderCaregramSVG(ast);
     currentDsl = input.value;
+    currentCaseId = ast.meta.case_id;
     svgContainer.innerHTML = currentSvg;
     const count = Object.keys(ast.persons).length;
     let message = `描画完了: ${count}名 / 世帯 ${ast.households.length} / 関係 ${ast.relations.length} / エコマップ ${ast.ecomaps.length}`;
@@ -279,8 +281,9 @@ btnExportMht.addEventListener("click", async () => {
       svg: currentSvg,
       shareUrl,
     });
-    downloadBlob(new Blob([mht], { type: "multipart/related;charset=utf-8" }), "caregram.mht");
-    setStatus("MHTファイルを保存しました");
+    const filename = buildMhtFilename(currentCaseId);
+    downloadBlob(new Blob([mht], { type: "multipart/related;charset=utf-8" }), filename);
+    setStatus(`MHTファイルを保存しました (${filename})`);
   } catch (err) {
     setStatus(`MHT 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
   }
