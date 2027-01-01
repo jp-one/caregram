@@ -18,6 +18,7 @@
         <button id="btn-view-only" type="button">Viewer表示</button>
         <button id="btn-export-svg" type="button">SVG保存</button>
         <button id="btn-export-png" type="button">PNG保存</button>
+        <button id="btn-export-mht" type="button">MHT保存</button>
       </div>
     </header>
 
@@ -31,14 +32,14 @@
           URLパラメータに圧縮済みDSLを含めて返却形式を切り替えます。共有前に個人を特定できる情報を匿名化してください。
         </p>
         <label class="field">
-          <span class="field-label">共有APIのエンドポイントURL</span>
+          <span class="field-label">共有APIのエンドポイントURL（固定）</span>
           <input
             id="share-api-url"
-            type="url"
-            placeholder="https://caregram.vercel.app/api/share"
-            autocomplete="off"
+            type="text"
+            readonly
+            value="https://caregram.vercel.app/api"
           />
-          <span class="field-hint">設定値はこのブラウザ（localStorage）に保存されます。</span>
+          <span class="field-hint">GitHub Actions 変数 VERCEL_PROJECT_NAME（未設定時は caregram）でビルド時に固定されます。</span>
         </label>
         <fieldset class="field">
           <legend class="field-label">返却形式（format）</legend>
@@ -65,7 +66,7 @@
         </div>
         <label class="field">
           <span class="field-label">生成された共有URL</span>
-          <input id="share-generated-url" type="text" readonly placeholder="エンドポイントURLを入力すると生成されます" />
+          <input id="share-generated-url" type="text" readonly placeholder="共有URLを生成中..." />
         </label>
         <div id="share-dialog-status" class="share-dialog-status" role="status" aria-live="polite"></div>
       </div>

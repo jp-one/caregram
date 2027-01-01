@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeLayout } from "../src/layout";
+import { computeLayout, GRID_CELL_SIZES } from "../src/layout";
 import { CaregramParseError, parseCaregram } from "../src/parser";
 import { renderCaregramSVG } from "../src/renderer";
 
-const CELL = 170;
+const CELL = GRID_CELL_SIZES.narrow;
 
 function layoutOf(input: string) {
   return computeLayout(parseCaregram(input).ast);
@@ -382,6 +382,58 @@ layout:
   // 空の図でも正方形
   const empty = layoutOf(`persons: {}`);
   assert.equal(empty.width, empty.height);
+});
+
+test("meta.grid でグリッドの 1 マスサイズを選択できる", () => {
+  const defaultAst = parseCaregram(`
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1] }
+`).ast;
+  assert.equal(defaultAst.gridSize, "narrow");
+  const defaultLayout = computeLayout(defaultAst);
+  assert.equal(defaultLayout.nodes.p2.x - defaultLayout.nodes.p1.x, 120);
+  assert.equal(defaultLayout.nodes.c1.y - defaultLayout.nodes.p1.y, 120);
+
+  for (const [value, size] of [
+    ["narrow", 120],
+    ["wide", 180],
+  ] as const) {
+    const ast = parseCaregram(`
+meta:
+  grid: ${value}
+persons:
+  p1: {}
+  p2: {}
+  c1: {}
+relations:
+  - { type: married, from: [p1], to: [p2] }
+  - { type: parent, from: [p1, p2], to: [c1] }
+`).ast;
+    assert.equal(ast.gridSize, value);
+    assert.equal(ast.meta.grid, value);
+    const layout = computeLayout(ast);
+    assert.equal(layout.nodes.p2.x - layout.nodes.p1.x, size);
+    assert.equal(layout.nodes.c1.y - layout.nodes.p1.y, size);
+    assert.equal(layout.width, layout.height);
+  }
+
+  for (const invalid of ["standard", "huge", "120", '""']) {
+    const errors = getErrors(`
+meta:
+  grid: ${invalid}
+persons:
+  p1: {}
+`);
+    assert.ok(
+      errors.some((e) => e.startsWith("meta.grid:")),
+      `meta.grid: ${invalid} でエラーが発生していません`,
+    );
+  }
 });
 
 test("子1人が親の中央からずれた場合も親子線の水平区間が描画される", () => {

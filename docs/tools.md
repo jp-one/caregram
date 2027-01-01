@@ -24,6 +24,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - Viewer 表示では DSL エディターを隠し、図のみを表示します。ボタンで編集表示に戻せます。
 - SVG 保存では現在の描画結果を SVG 形式で保存します。ジェノグラムとエコマップの両方を含みます。
 - PNG 保存では白背景の PNG を 2 倍の解像度で生成します。
+- MHT 保存では、現在の図の共有 URL（`#v1:...`）へのリンクと SVG 画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram-<case_id>.mht`、`meta.case_id` 未設定時は `caregram.mht`）を生成します。ファイル名に使用できない文字や空白は `-` に置換されます。HTML パートは `quoted-printable`、SVG パートは `image/svg+xml`（`base64`）として格納し、ブラウザー内のみで生成します。
 
 ## 3. 共有 URL
 
@@ -37,7 +38,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 
 ### 3.2 共有 API（Vercel Functions: DSL / SVG / PNG 切替）
 
-- ステートレスな共有 URL エンドポイントとして `api/share.js`（ソース: `api-src/share.ts`、`npm run build:api` で単一 ESM にバンドル）を API 専用の Vercel Functions（Node.js ランタイム）で提供します。
+- ステートレスな共有 URL エンドポイントとして `api/index.js`（ソース: `api-src/share.ts`、`npm run build:api` で単一 ESM にバンドル）を API 専用の Vercel Functions（Node.js ランタイム）で提供します。
 - URL パラメータで返却形式を切り替えられます。
   - `d`（必須）: `deflate-raw` + Base64 URL-safe で圧縮した `v1:<データ>`
   - `format`（任意・既定 `svg`）:
@@ -46,7 +47,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
     - `png` → `image/png`（`@resvg/resvg-js` + Noto Sans JP で生成した PNG 画像）
   - `scale`（任意・既定 `2`）: PNG の倍率（`1`〜`4`）
   - `download`（任意）: `1` または `true` で `Content-Disposition: attachment` を付与
-- 画面の「API共有URL」ボタンからエンドポイント URL（`localStorage` に保存、ビルド時の `VITE_SHARE_API_URL` でも既定値設定可）・形式・倍率・ダウンロード指定を選んで共有 URL を生成・コピーできます。
+- 画面の「API共有URL」ボタンから、形式・倍率・ダウンロード指定を選んで共有 URL を生成・コピーできます。エンドポイント URL は `https://<プロジェクト名>.vercel.app/api` に固定され、プロジェクト名は既定で `caregram`、GitHub Actions の変数 `VERCEL_PROJECT_NAME` が設定されていればその値を使用します（ローカルビルド時は環境変数 `VITE_VERCEL_PROJECT_NAME`）。
 - 共有 URL には DSL の内容が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。
 - Vercel へデプロイする際は `vercel.json` の `includeFiles` で必要なウェイトの Noto Sans JP フォント（400 / 600 / 700）を同梱します。環境変数 `CAREGRAM_FONT_PATH`（カンマ区切り可）で任意の TTF/OTF フォントを指定することもできます。
 - 接続・デプロイ手順の詳細は [Vercel への接続・デプロイ手順](vercel-deploy.md) を参照してください。

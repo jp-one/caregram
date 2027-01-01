@@ -1,11 +1,18 @@
 import "./style.css";
 import { decodeCaregram, encodeCaregram } from "./encode";
+import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
-import { buildShareUrl, DEFAULT_PNG_SCALE, parseShareFormat, type ShareFormat } from "./share";
+import {
+  buildShareUrl,
+  DEFAULT_PNG_SCALE,
+  parseShareFormat,
+  resolveShareApiUrl,
+  type ShareFormat,
+} from "./share";
 
-const SHARE_API_URL_STORAGE_KEY = "caregram.shareApiUrl";
+const SHARE_API_URL = resolveShareApiUrl(import.meta.env.VITE_VERCEL_PROJECT_NAME);
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
@@ -16,6 +23,7 @@ const btnShareApi = document.getElementById("btn-share-api") as HTMLButtonElemen
 const btnViewOnly = document.getElementById("btn-view-only") as HTMLButtonElement;
 const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
 const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
+const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
 const shareDialog = document.getElementById("share-dialog") as HTMLDialogElement;
 const btnCloseShareDialog = document.getElementById("btn-close-share-dialog") as HTMLButtonElement;
 const shareApiUrlInput = document.getElementById("share-api-url") as HTMLInputElement;
@@ -31,6 +39,8 @@ const shareFormatRadios = Array.from(
 const params = new URLSearchParams(window.location.search);
 
 let currentSvg = "";
+let currentDsl = "";
+let currentCaseId: string | undefined;
 let currentApiShareUrl = "";
 let shareUpdateSeq = 0;
 
@@ -45,6 +55,8 @@ function render(): void {
   try {
     const { ast, warnings } = parseCaregram(input.value);
     currentSvg = renderCaregramSVG(ast);
+    currentDsl = input.value;
+    currentCaseId = ast.meta.case_id;
     svgContainer.innerHTML = currentSvg;
     const count = Object.keys(ast.persons).length;
     let message = `描画完了: ${count}名 / 世帯 ${ast.households.length} / 関係 ${ast.relations.length} / エコマップ ${ast.ecomaps.length}`;
@@ -123,9 +135,22 @@ input.addEventListener("input", () => {
   timer = window.setTimeout(render, 120);
 });
 
+function buildStaticShareUrl(hash: string): string {
+  return `${window.location.origin}${window.location.pathname}${window.location.search}#${hash}`;
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 btnShare.addEventListener("click", async () => {
   const hash = await encodeCaregram(input.value);
-  const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${hash}`;
+  const url = buildStaticShareUrl(hash);
   window.history.replaceState(null, "", `#${hash}`);
   try {
     await navigator.clipboard.writeText(url);
@@ -145,48 +170,16 @@ function setShareDialogStatus(message: string, isError = false): void {
   shareDialogStatus.classList.toggle("error", isError);
 }
 
-function loadSavedShareApiUrl(): string {
-  try {
-    const saved = window.localStorage.getItem(SHARE_API_URL_STORAGE_KEY);
-    if (saved) return saved;
-  } catch {
-    // localStorage が使えない環境は無視する
-  }
-  return import.meta.env.VITE_SHARE_API_URL ?? "";
-}
-
-function saveShareApiUrl(value: string): void {
-  try {
-    if (value) {
-      window.localStorage.setItem(SHARE_API_URL_STORAGE_KEY, value);
-    } else {
-      window.localStorage.removeItem(SHARE_API_URL_STORAGE_KEY);
-    }
-  } catch {
-    // localStorage が使えない環境は無視する
-  }
-}
-
 async function updateApiSharePreview(): Promise<void> {
   const seq = ++shareUpdateSeq;
-  const endpoint = shareApiUrlInput.value.trim();
   const format = getSelectedShareFormat();
   sharePngScaleSelect.disabled = format !== "png";
-
-  if (!endpoint) {
-    currentApiShareUrl = "";
-    shareGeneratedUrlInput.value = "";
-    btnCopyApiShare.disabled = true;
-    btnOpenApiShare.disabled = true;
-    setShareDialogStatus("共有APIのエンドポイントURLを入力してください。");
-    return;
-  }
 
   try {
     const encoded = await encodeCaregram(input.value);
     if (seq !== shareUpdateSeq) return;
     const scale = Number(sharePngScaleSelect.value) || DEFAULT_PNG_SCALE;
-    const url = buildShareUrl(endpoint, encoded, format, {
+    const url = buildShareUrl(SHARE_API_URL, encoded, format, {
       scale,
       download: shareDownloadCheckbox.checked,
       origin: window.location.origin,
@@ -206,7 +199,7 @@ async function updateApiSharePreview(): Promise<void> {
   }
 }
 
-shareApiUrlInput.value = loadSavedShareApiUrl();
+shareApiUrlInput.value = SHARE_API_URL;
 
 btnShareApi.addEventListener("click", () => {
   void updateApiSharePreview();
@@ -221,11 +214,6 @@ shareDialog.addEventListener("click", (event) => {
   if (event.target === shareDialog) {
     shareDialog.close();
   }
-});
-
-shareApiUrlInput.addEventListener("input", () => {
-  saveShareApiUrl(shareApiUrlInput.value.trim());
-  void updateApiSharePreview();
 });
 
 for (const radio of shareFormatRadios) {
@@ -267,13 +255,7 @@ btnViewOnly.addEventListener("click", () => {
 
 btnExportSvg.addEventListener("click", () => {
   if (!currentSvg) return;
-  const blob = new Blob([currentSvg], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "caregram.svg";
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([currentSvg], { type: "image/svg+xml;charset=utf-8" }), "caregram.svg");
 });
 
 btnExportPng.addEventListener("click", () => {
@@ -288,6 +270,23 @@ btnExportPng.addEventListener("click", () => {
     .catch((err: unknown) => {
       setStatus(`PNG 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
     });
+});
+
+btnExportMht.addEventListener("click", async () => {
+  if (!currentSvg) return;
+  try {
+    const hash = await encodeCaregram(currentDsl);
+    const shareUrl = buildStaticShareUrl(hash);
+    const mht = buildCaregramMht({
+      svg: currentSvg,
+      shareUrl,
+    });
+    const filename = buildMhtFilename(currentCaseId);
+    downloadBlob(new Blob([mht], { type: "multipart/related;charset=utf-8" }), filename);
+    setStatus(`MHTファイルを保存しました (${filename})`);
+  } catch (err) {
+    setStatus(`MHT 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
+  }
 });
 
 loadInitialContent();

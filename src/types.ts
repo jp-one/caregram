@@ -76,10 +76,13 @@ export interface LayoutConstraint {
   steps: number;
 }
 
+export type GridSize = "narrow" | "wide";
+
 export interface CaregramAST {
   version: 1;
   meta: Record<string, string>;
   showMeta: boolean;
+  gridSize: GridSize;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];
