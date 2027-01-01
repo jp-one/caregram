@@ -16,9 +16,8 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## 使い方
 1. エディターのサンプルを参考に Caregram DSL（YAML / JSON）を入力すると、プレビューが自動更新されます。
-2. **SVG保存**、**PNG保存**、または**MHT保存**（共有URLへのリンクとSVGを含む単一ファイル）で図をダウンロードできます。
-3. **共有URLをコピー**で入力内容を含むURLを共有できます。共有前に個人を特定できる情報を匿名化してください。
-4. **Viewer表示**でエディターを隠して図だけを表示できます。
+2. **ファイル保存**（共有URLへのリンクとSVGを含む単一 MHT ファイル）、**SVG保存**、または**PNG保存**で図をダウンロードできます。
+3. **ドキュメント**は別タブで開きます。
 
 ## 仕様書
 - [Caregram DSL 仕様](docs/dsl.md)

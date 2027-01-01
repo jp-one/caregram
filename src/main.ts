@@ -4,45 +4,30 @@ import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
-import {
-  buildShareUrl,
-  DEFAULT_PNG_SCALE,
-  parseShareFormat,
-  resolveShareApiUrl,
-  type ShareFormat,
-} from "./share";
-
-const SHARE_API_URL = resolveShareApiUrl(import.meta.env.VITE_VERCEL_PROJECT_NAME);
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
 const statusBar = document.getElementById("status-bar") as HTMLDivElement;
 const workspace = document.getElementById("workspace") as HTMLElement;
-const btnShare = document.getElementById("btn-share") as HTMLButtonElement;
-const btnShareApi = document.getElementById("btn-share-api") as HTMLButtonElement;
-const btnViewOnly = document.getElementById("btn-view-only") as HTMLButtonElement;
+const paneResizer = document.getElementById("pane-resizer") as HTMLDivElement;
+const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
 const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
 const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
-const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
-const shareDialog = document.getElementById("share-dialog") as HTMLDialogElement;
-const btnCloseShareDialog = document.getElementById("btn-close-share-dialog") as HTMLButtonElement;
-const shareApiUrlInput = document.getElementById("share-api-url") as HTMLInputElement;
-const sharePngScaleSelect = document.getElementById("share-png-scale") as HTMLSelectElement;
-const shareDownloadCheckbox = document.getElementById("share-download") as HTMLInputElement;
-const shareGeneratedUrlInput = document.getElementById("share-generated-url") as HTMLInputElement;
-const shareDialogStatus = document.getElementById("share-dialog-status") as HTMLDivElement;
-const btnCopyApiShare = document.getElementById("btn-copy-api-share") as HTMLButtonElement;
-const btnOpenApiShare = document.getElementById("btn-open-api-share") as HTMLButtonElement;
-const shareFormatRadios = Array.from(
-  document.querySelectorAll<HTMLInputElement>('input[name="share-format"]'),
-);
 const params = new URLSearchParams(window.location.search);
+
+const DEFAULT_EDITOR_SIZE = 42;
+const MIN_EDITOR_PX_HORIZONTAL = 180;
+const MIN_EDITOR_PX_VERTICAL = 160;
+const RESIZER_SIZE_PX = 6;
+const SPLIT_KEY_STEP = 2;
+const SPLIT_KEY_LARGE_STEP = 10;
+const stackedMediaQuery = window.matchMedia("(max-width: 820px)");
 
 let currentSvg = "";
 let currentDsl = "";
 let currentCaseId: string | undefined;
-let currentApiShareUrl = "";
-let shareUpdateSeq = 0;
+let editorSizePercent = DEFAULT_EDITOR_SIZE;
+let activeResizePointerId: number | null = null;
 
 function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.textContent = message;
@@ -112,7 +97,6 @@ async function svgToPng(svg: string): Promise<string> {
 async function loadInitialContent(): Promise<void> {
   if (params.get("view") === "only") {
     workspace.classList.add("view-only");
-    btnViewOnly.textContent = "編集表示";
   }
 
   if (window.location.hash.startsWith("#v1:")) {
@@ -147,111 +131,6 @@ function downloadBlob(blob: Blob, filename: string): void {
   a.click();
   URL.revokeObjectURL(url);
 }
-
-btnShare.addEventListener("click", async () => {
-  const hash = await encodeCaregram(input.value);
-  const url = buildStaticShareUrl(hash);
-  window.history.replaceState(null, "", `#${hash}`);
-  try {
-    await navigator.clipboard.writeText(url);
-    setStatus(`共有URLをコピーしました (${hash.length} 文字)`);
-  } catch {
-    setStatus(`URLを更新しました (${hash.length} 文字)`);
-  }
-});
-
-function getSelectedShareFormat(): ShareFormat {
-  const checked = shareFormatRadios.find((radio) => radio.checked);
-  return parseShareFormat(checked?.value) ?? "svg";
-}
-
-function setShareDialogStatus(message: string, isError = false): void {
-  shareDialogStatus.textContent = message;
-  shareDialogStatus.classList.toggle("error", isError);
-}
-
-async function updateApiSharePreview(): Promise<void> {
-  const seq = ++shareUpdateSeq;
-  const format = getSelectedShareFormat();
-  sharePngScaleSelect.disabled = format !== "png";
-
-  try {
-    const encoded = await encodeCaregram(input.value);
-    if (seq !== shareUpdateSeq) return;
-    const scale = Number(sharePngScaleSelect.value) || DEFAULT_PNG_SCALE;
-    const url = buildShareUrl(SHARE_API_URL, encoded, format, {
-      scale,
-      download: shareDownloadCheckbox.checked,
-      origin: window.location.origin,
-    });
-    currentApiShareUrl = url;
-    shareGeneratedUrlInput.value = url;
-    btnCopyApiShare.disabled = false;
-    btnOpenApiShare.disabled = false;
-    setShareDialogStatus(`生成完了 (${format.toUpperCase()} / ${url.length} 文字)`);
-  } catch (err) {
-    if (seq !== shareUpdateSeq) return;
-    currentApiShareUrl = "";
-    shareGeneratedUrlInput.value = "";
-    btnCopyApiShare.disabled = true;
-    btnOpenApiShare.disabled = true;
-    setShareDialogStatus(err instanceof Error ? err.message : String(err), true);
-  }
-}
-
-shareApiUrlInput.value = SHARE_API_URL;
-
-btnShareApi.addEventListener("click", () => {
-  void updateApiSharePreview();
-  shareDialog.showModal();
-});
-
-btnCloseShareDialog.addEventListener("click", () => {
-  shareDialog.close();
-});
-
-shareDialog.addEventListener("click", (event) => {
-  if (event.target === shareDialog) {
-    shareDialog.close();
-  }
-});
-
-for (const radio of shareFormatRadios) {
-  radio.addEventListener("change", () => {
-    void updateApiSharePreview();
-  });
-}
-
-sharePngScaleSelect.addEventListener("change", () => {
-  void updateApiSharePreview();
-});
-
-shareDownloadCheckbox.addEventListener("change", () => {
-  void updateApiSharePreview();
-});
-
-btnCopyApiShare.addEventListener("click", async () => {
-  if (!currentApiShareUrl) return;
-  try {
-    await navigator.clipboard.writeText(currentApiShareUrl);
-    setShareDialogStatus(`API共有URLをコピーしました (${currentApiShareUrl.length} 文字)`);
-    setStatus(`API共有URLをコピーしました (${getSelectedShareFormat().toUpperCase()})`);
-  } catch {
-    shareGeneratedUrlInput.focus();
-    shareGeneratedUrlInput.select();
-    setShareDialogStatus("クリップボードへコピーできませんでした。URLを手動でコピーしてください。", true);
-  }
-});
-
-btnOpenApiShare.addEventListener("click", () => {
-  if (!currentApiShareUrl) return;
-  window.open(currentApiShareUrl, "_blank", "noopener,noreferrer");
-});
-
-btnViewOnly.addEventListener("click", () => {
-  const isOnly = workspace.classList.toggle("view-only");
-  btnViewOnly.textContent = isOnly ? "編集表示" : "Viewer表示";
-});
 
 btnExportSvg.addEventListener("click", () => {
   if (!currentSvg) return;
@@ -288,5 +167,105 @@ btnExportMht.addEventListener("click", async () => {
     setStatus(`MHT 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
   }
 });
+
+function getEditorPercentBounds(): { minPercent: number; maxPercent: number } {
+  const rect = workspace.getBoundingClientRect();
+  const isStacked = stackedMediaQuery.matches;
+  const totalSize = isStacked ? rect.height : rect.width;
+  const minPx = isStacked ? MIN_EDITOR_PX_VERTICAL : MIN_EDITOR_PX_HORIZONTAL;
+  if (totalSize <= 0) {
+    return { minPercent: 20, maxPercent: 80 };
+  }
+  const minPercent = Math.min(50, (minPx / totalSize) * 100);
+  const maxPercent = Math.max(50, ((totalSize - minPx - RESIZER_SIZE_PX) / totalSize) * 100);
+  return { minPercent, maxPercent };
+}
+
+function setEditorSize(percent: number): void {
+  const { minPercent, maxPercent } = getEditorPercentBounds();
+  const clamped = Math.min(maxPercent, Math.max(minPercent, percent));
+  editorSizePercent = Math.round(clamped * 100) / 100;
+  workspace.style.setProperty("--editor-size", `${editorSizePercent}%`);
+  paneResizer.setAttribute("aria-valuenow", String(Math.round(editorSizePercent)));
+}
+
+function updateResizerOrientation(): void {
+  const isStacked = stackedMediaQuery.matches;
+  paneResizer.setAttribute("aria-orientation", isStacked ? "horizontal" : "vertical");
+  const { minPercent, maxPercent } = getEditorPercentBounds();
+  paneResizer.setAttribute("aria-valuemin", String(Math.round(minPercent)));
+  paneResizer.setAttribute("aria-valuemax", String(Math.round(maxPercent)));
+}
+
+function stopPaneResize(pointerId?: number): void {
+  if (activeResizePointerId === null) return;
+  if (pointerId !== undefined && pointerId !== activeResizePointerId) return;
+  const id = activeResizePointerId;
+  activeResizePointerId = null;
+  if (paneResizer.hasPointerCapture(id)) {
+    paneResizer.releasePointerCapture(id);
+  }
+  paneResizer.classList.remove("is-dragging");
+  document.body.classList.remove("resizing", "resizing-col", "resizing-row");
+}
+
+paneResizer.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  event.preventDefault();
+  activeResizePointerId = event.pointerId;
+  paneResizer.setPointerCapture(event.pointerId);
+  paneResizer.classList.add("is-dragging");
+  document.body.classList.add(
+    "resizing",
+    stackedMediaQuery.matches ? "resizing-row" : "resizing-col",
+  );
+  updateResizerOrientation();
+});
+
+paneResizer.addEventListener("pointermove", (event) => {
+  if (activeResizePointerId !== event.pointerId) return;
+  const rect = workspace.getBoundingClientRect();
+  const isStacked = stackedMediaQuery.matches;
+  const totalSize = isStacked ? rect.height : rect.width;
+  if (totalSize <= 0) return;
+  const offset = (isStacked ? event.clientY - rect.top : event.clientX - rect.left) - RESIZER_SIZE_PX / 2;
+  setEditorSize((offset / totalSize) * 100);
+});
+
+paneResizer.addEventListener("pointerup", (event) => {
+  stopPaneResize(event.pointerId);
+});
+
+paneResizer.addEventListener("pointercancel", (event) => {
+  stopPaneResize(event.pointerId);
+});
+
+paneResizer.addEventListener("dblclick", () => {
+  setEditorSize(DEFAULT_EDITOR_SIZE);
+});
+
+paneResizer.addEventListener("keydown", (event) => {
+  const isStacked = stackedMediaQuery.matches;
+  const step = event.shiftKey ? SPLIT_KEY_LARGE_STEP : SPLIT_KEY_STEP;
+  const decreaseKey = isStacked ? "ArrowUp" : "ArrowLeft";
+  const increaseKey = isStacked ? "ArrowDown" : "ArrowRight";
+
+  if (event.key === decreaseKey) {
+    event.preventDefault();
+    setEditorSize(editorSizePercent - step);
+  } else if (event.key === increaseKey) {
+    event.preventDefault();
+    setEditorSize(editorSizePercent + step);
+  } else if (event.key === "Home") {
+    event.preventDefault();
+    setEditorSize(getEditorPercentBounds().minPercent);
+  } else if (event.key === "End") {
+    event.preventDefault();
+    setEditorSize(getEditorPercentBounds().maxPercent);
+  }
+});
+
+window.addEventListener("resize", updateResizerOrientation);
+updateResizerOrientation();
 
 loadInitialContent();

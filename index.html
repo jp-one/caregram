@@ -12,69 +12,12 @@
         <span class="subtitle">ブラウザ内完結・外部送信なし（URL共有時は匿名化推奨）</span>
       </div>
       <div class="actions">
-        <a class="docs-link" href="https://jp-one.github.io/caregram/docs/">ドキュメント</a>
-        <button id="btn-share" type="button">共有URLをコピー</button>
-        <button id="btn-share-api" type="button">API共有URL</button>
-        <button id="btn-view-only" type="button">Viewer表示</button>
+        <a class="docs-link" href="https://jp-one.github.io/caregram/docs/" target="_blank" rel="noopener noreferrer">ドキュメント</a>
+        <button id="btn-export-mht" type="button">ファイル保存</button>
         <button id="btn-export-svg" type="button">SVG保存</button>
         <button id="btn-export-png" type="button">PNG保存</button>
-        <button id="btn-export-mht" type="button">MHT保存</button>
       </div>
     </header>
-
-    <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-dialog-title">
-      <div class="share-dialog-header">
-        <h2 id="share-dialog-title">API共有URL（DSL / SVG / PNG）</h2>
-        <button id="btn-close-share-dialog" type="button" class="dialog-close" aria-label="閉じる">×</button>
-      </div>
-      <div class="share-dialog-body">
-        <p class="share-note">
-          URLパラメータに圧縮済みDSLを含めて返却形式を切り替えます。共有前に個人を特定できる情報を匿名化してください。
-        </p>
-        <label class="field">
-          <span class="field-label">共有APIのエンドポイントURL（固定）</span>
-          <input
-            id="share-api-url"
-            type="text"
-            readonly
-            value="https://caregram.vercel.app/api"
-          />
-          <span class="field-hint">GitHub Actions 変数 VERCEL_PROJECT_NAME（未設定時は caregram）でビルド時に固定されます。</span>
-        </label>
-        <fieldset class="field">
-          <legend class="field-label">返却形式（format）</legend>
-          <div class="format-options">
-            <label><input type="radio" name="share-format" value="svg" checked /> SVG</label>
-            <label><input type="radio" name="share-format" value="png" /> PNG</label>
-            <label><input type="radio" name="share-format" value="dsl" /> DSL</label>
-          </div>
-        </fieldset>
-        <div class="field-row">
-          <label class="field field-inline">
-            <span class="field-label">PNG倍率（scale）</span>
-            <select id="share-png-scale" disabled>
-              <option value="1">1x</option>
-              <option value="2" selected>2x</option>
-              <option value="3">3x</option>
-              <option value="4">4x</option>
-            </select>
-          </label>
-          <label class="checkbox-label">
-            <input id="share-download" type="checkbox" />
-            ダウンロード形式で返す（download=1）
-          </label>
-        </div>
-        <label class="field">
-          <span class="field-label">生成された共有URL</span>
-          <input id="share-generated-url" type="text" readonly placeholder="共有URLを生成中..." />
-        </label>
-        <div id="share-dialog-status" class="share-dialog-status" role="status" aria-live="polite"></div>
-      </div>
-      <div class="share-dialog-footer">
-        <button id="btn-open-api-share" type="button" disabled>新しいタブで開く</button>
-        <button id="btn-copy-api-share" type="button" class="btn-primary" disabled>URLをコピー</button>
-      </div>
-    </dialog>
 
     <main class="workspace" id="workspace">
       <section class="editor-pane" id="editor-pane">
@@ -82,6 +25,17 @@
         <textarea id="dsl-input" spellcheck="false"></textarea>
         <div id="status-bar" class="status-bar">Ready</div>
       </section>
+      <div
+        id="pane-resizer"
+        class="pane-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="エディターとプレビューの区切りを移動"
+        aria-valuemin="20"
+        aria-valuemax="80"
+        aria-valuenow="42"
+        tabindex="0"
+      ></div>
       <section class="preview-pane">
         <div class="pane-label">Preview (SVG)</div>
         <div id="svg-container" class="svg-container"></div>
