@@ -1,7 +1,7 @@
 {
   "name": "caregram",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "license": "MIT",
   "author": "jp-one (https://github.com/jp-one)",
   "homepage": "https://github.com/jp-one/caregram",
@@ -12,15 +12,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
+    "test": "tsx --test tests/*.test.ts",
     "agent:log": "node .agents/scripts/add-agent-history.mjs"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.18",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "@node-projects/layout2vector": "^5.36.0"
+    "@expo-google-fonts/noto-sans-jp": "^0.4.4",
+    "@resvg/resvg-js": "^2.6.2",
+    "yaml": "^2.9.1"
   }
 }

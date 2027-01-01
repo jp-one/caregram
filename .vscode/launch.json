@@ -2,6 +2,16 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "OpenCode: serve",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "opencode serve",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "OPENCODE_SERVER_PASSWORD": "ai"
+      }
+    },
+    {
       "name": "Caregram: Vite",
       "type": "node-terminal",
       "request": "launch",
