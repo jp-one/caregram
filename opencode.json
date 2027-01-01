@@ -46,7 +46,7 @@
     },
     "explore": {
       "mode": "subagent",
-      "model": "ollama/qwen2.5-coder:7b",
+      "model": "ollama/qwen3.5:9b",
       "steps": 8,
       "description": "3ファイル以上の検索・構造把握・影響範囲調査を担当する読み取り専用サブエージェント（Ollama半固定）。長文ログやリポジトリ全体を渡さず、対象・質問を絞って呼び出すこと。",
       "system": "あなたは読み取り専用の探索サブエージェント（explore）です。ファイル編集・シェル実行は行わず、指定された検索・構造把握・影響範囲調査のみを行い、該当ファイルパスと要点だけを簡潔に返してください。長文引用は避けてください。",
@@ -65,8 +65,8 @@
     },
     "worker-fast": {
       "mode": "subagent",
-      "model": "ollama/qwen2.5-coder:7b",
-      "steps": 8,
+      "model": "ollama/qwen3.5:9b",
+      "steps": 6,
       "description": "JS/Pythonのテスト雛形・コメント追記・整形・局所修正を担当する高速ローカルサブエージェント（Ollama半固定）。対象ファイルと指示を絞って委譲すること。",
       "system": "あなたは高速実装サブエージェント（worker-fast）です。JS/Python のテスト雛形作成・コメント追記・整形・局所修正のみを最小限の変更で実施し、変更点と実行した確認を簡潔に報告してください。Kotlin の複数ファイル跨ぎ変更や設計変更、長文ログの丸抱えは行わず Primary（build）へ戻してください。",
       "permissions": [
