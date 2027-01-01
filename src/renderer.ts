@@ -20,6 +20,10 @@ const PERSON_RADIUS = 22;
 const PERSON_ENDPOINT_RADIUS = 28;
 const PERSON_SYMBOL_CLEARANCE = 12;
 const LEGEND_HEIGHT = 118;
+const KINSHIP_BASE_FONT_SIZE = 12.0;
+const KINSHIP_DOUBLE_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.2;
+const KINSHIP_COMPACT_FONT_SIZE = KINSHIP_BASE_FONT_SIZE * 1.0;
+const KINSHIP_FIT_MARGIN = 2;
 
 function esc(value: string): string {
   return value
@@ -119,6 +123,20 @@ function estimateTextWidth(text: string, fontSize: number): number {
   return [...text].length * fontSize;
 }
 
+function kinshipFits(text: string, fontSize: number): boolean {
+  const halfDiagonal = Math.hypot(
+    estimateTextWidth(text, fontSize) / 2,
+    fontSize / 2,
+  );
+  return halfDiagonal <= PERSON_RADIUS - KINSHIP_FIT_MARGIN;
+}
+
+function kinshipFontSize(text: string): number {
+  return kinshipFits(text, KINSHIP_DOUBLE_FONT_SIZE)
+    ? KINSHIP_DOUBLE_FONT_SIZE
+    : KINSHIP_COMPACT_FONT_SIZE;
+}
+
 function centeredTextRect(
   text: string,
   x: number,
@@ -205,8 +223,9 @@ function renderPerson(person: Person, pos: NodePos): string[] {
   }
 
   if (person.kinship && person.kinship.trim() !== "") {
+    const size = kinshipFontSize(person.kinship);
     parts.push(
-      `<text x="${f(pos.x)}" y="${f(pos.y + 4)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${isBlack ? "#ffffff" : "#1f2328"}">${esc(person.kinship)}</text>`,
+      `<text x="${f(pos.x)}" y="${f(pos.y + size * 0.38)}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${isBlack ? "#ffffff" : "#1f2328"}">${esc(person.kinship)}</text>`,
     );
   }
 

@@ -74,7 +74,7 @@ layout:
 | 属性 | 型・値 | 既定値・内容 |
 | --- | --- | --- |
 | `sex` | `M`、`F`、`U` | 省略時は `U`。人物の性別区分 |
-| `label` | 文字列 | 省略時は `kinship`、それもなければ人物 ID |
+| `label` | 文字列（任意） | 省略時は `kinship`、それもなければ人物 ID。`kinship` と同一の場合は図形外に重複表示しません |
 | `age` | 0 以上の整数 | 年齢 |
 | `self` | `true` / `false` | 省略時は `false`。本人かどうか |
 | `deceased` | `true` / `false` | 省略時は `false`。故人かどうか |
@@ -86,6 +86,7 @@ layout:
 | `residence` | 文字列 | 居住形態・施設入所など |
 | `death_mark` | `black` / `cross` | 省略時は `cross`。`deceased: true` のときの死亡記号の種類 |
 
+- `label` は任意です。続柄がある人物は `kinship` を優先して記述し、続柄のない人物（近所の人など）にのみ `label` を指定します
 - `role` にキーパーソンを表す値（`KP`、`KP1` など）を含める場合、順位を付けるときは `KP1` / `KP2` / `KP3` のように記述します
 
 ### 3.3 世帯

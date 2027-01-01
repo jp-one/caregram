@@ -514,6 +514,27 @@ ecomaps:
   assert.ok(svg.includes("marker-end=\"url(#cg-arrow-red)\""));
 });
 
+test("kinship のフォントサイズは1.2倍、はみ出る場合は1.0倍", () => {
+  const { ast } = parseCaregram(`
+persons:
+  p1: { sex: F, self: true, kinship: "本人" }
+  p2: { sex: M, kinship: "夫" }
+relations:
+  - { type: married, from: [p2], to: [p1] }
+`);
+  const svg = renderCaregramSVG(ast);
+  const fontSizeOf = (kinship: string): string | undefined => {
+    for (const match of svg.matchAll(
+      /font-size="([\d.]+)"[^>]*>([^<]+)<\/text>/g,
+    )) {
+      if (match[2] === kinship) return match[1];
+    }
+    return undefined;
+  };
+  assert.equal(fontSizeOf("夫"), "14.40");
+  assert.equal(fontSizeOf("本人"), "12.00");
+});
+
 test("エコマップは常に曲線で描画され、人物記号と関係直線に重ならない", () => {
   const { ast } = parseCaregram(SAMPLE_DSL);
   const layout = computeLayout(ast);

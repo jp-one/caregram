@@ -5,13 +5,13 @@ meta:
   anonymized: "true"
 
 persons:
-  p1: { sex: F, age: 84, self: true, label: "本人(A)", condition: "要支援2" }
-  p2: { sex: M, age: 86, deceased: true, died_age: 81, label: "夫" }
-  c1: { sex: M, age: 58, role: [KP, care_sub], dist: "市内30分", label: "長男" }
-  c2: { sex: F, age: 55, role: [care_main], kinship: "本人の子", label: "長女" }
-  s1: { sex: F, age: 56, label: "長男妻" }
-  g1: { sex: M, age: 26, dist: "県外", label: "孫" }
-  n1: { sex: F, age: 72, label: "近所の人", dist: "隣" }
+  p1: { sex: F, age: 84, self: true, kinship: "本人", condition: "要支援2" }
+  p2: { sex: M, age: 86, deceased: true, died_age: 81, kinship: "夫" }
+  c1: { sex: M, age: 58, role: [KP, care_sub], dist: "市内30分", kinship: "長男" }
+  c2: { sex: F, age: 55, role: [care_main], label: "本人の子", kinship: "長女" }
+  s1: { sex: F, age: 56, kinship: "長男妻" }
+  g1: { sex: M, age: 26, dist: "県外", kinship: "孫" }
+  n1: { sex: F, age: 72, kinship: "知人", label: "近所の人", dist: "隣" }
 
 households:
   - id: h_main
