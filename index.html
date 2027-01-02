@@ -9,14 +9,10 @@
     <header class="app-header" id="app-header">
       <div class="brand">
         <strong><a class="brand-link" href="https://jp-one.github.io/caregram/">Caregram</a></strong>
-        <span class="subtitle">ブラウザ内完結・外部送信なし（URL共有時は匿名化推奨）</span>
+        <span class="subtitle">ケアグラムは、ジェノグラムとエコマップを簡易的に描くためのDSLツールです。</span>
       </div>
       <div class="actions">
-        <a class="docs-link" href="https://jp-one.github.io/caregram/docs/" target="_blank" rel="noopener noreferrer">ドキュメント</a>
         <button id="btn-export-mht" type="button">ファイル保存</button>
-        <button id="btn-export-svg" type="button">SVG保存</button>
-        <button id="btn-export-png" type="button">PNG保存</button>
-        <button id="btn-reset" class="btn-reset" type="button">リセット</button>
       </div>
     </header>
 
@@ -24,7 +20,10 @@
       <section class="editor-pane" id="editor-pane">
         <label for="dsl-input" class="pane-label">Caregram DSL</label>
         <textarea id="dsl-input" spellcheck="false"></textarea>
-        <div id="status-bar" class="status-bar">Ready</div>
+        <div class="editor-footer">
+          <button id="btn-reset" class="btn-reset" type="button">リセット</button>
+          <div id="status-bar" class="status-bar">Ready</div>
+        </div>
       </section>
       <div
         id="pane-resizer"
@@ -38,7 +37,8 @@
         tabindex="0"
       ></div>
       <section class="preview-pane">
-        <div class="pane-label">Preview (SVG)</div>
+        <div class="pane-label" id="preview-heading-label">Preview (PNG)</div>
+        <div id="anonymized-warning" class="anonymized-warning" role="alert" hidden></div>
         <div id="svg-container" class="svg-container"></div>
       </section>
     </main>

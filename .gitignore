@@ -4,3 +4,5 @@ dist/
 *.log
 .env
 .env.local
+opencode.json.bak
+opencode.jsonc.bak

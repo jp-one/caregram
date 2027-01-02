@@ -384,7 +384,7 @@ layout:
   assert.equal(empty.width, empty.height);
 });
 
-test("meta.grid でグリッドの 1 マスサイズを選択できる", () => {
+test("render.grid でグリッドの 1 マスサイズを選択できる", () => {
   const defaultAst = parseCaregram(`
 persons:
   p1: {}
@@ -404,7 +404,7 @@ relations:
     ["wide", 180],
   ] as const) {
     const ast = parseCaregram(`
-meta:
+render:
   grid: ${value}
 persons:
   p1: {}
@@ -415,7 +415,6 @@ relations:
   - { type: parent, from: [p1, p2], to: [c1] }
 `).ast;
     assert.equal(ast.gridSize, value);
-    assert.equal(ast.meta.grid, value);
     const layout = computeLayout(ast);
     assert.equal(layout.nodes.p2.x - layout.nodes.p1.x, size);
     assert.equal(layout.nodes.c1.y - layout.nodes.p1.y, size);
@@ -424,14 +423,14 @@ relations:
 
   for (const invalid of ["standard", "huge", "120", '""']) {
     const errors = getErrors(`
-meta:
+render:
   grid: ${invalid}
 persons:
   p1: {}
 `);
     assert.ok(
-      errors.some((e) => e.startsWith("meta.grid:")),
-      `meta.grid: ${invalid} でエラーが発生していません`,
+      errors.some((e) => e.startsWith("render.grid:")),
+      `render.grid: ${invalid} でエラーが発生していません`,
     );
   }
 });

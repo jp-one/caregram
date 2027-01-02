@@ -771,12 +771,14 @@ var CaregramParseError = class extends Error {
 var TOP_LEVEL_KEYS = /* @__PURE__ */ new Set([
   "version",
   "meta",
+  "render",
   "persons",
   "households",
   "relations",
   "ecomaps",
   "layout"
 ]);
+var RENDER_KEYS = /* @__PURE__ */ new Set(["show_meta", "grid", "image"]);
 var PERSON_KEYS = /* @__PURE__ */ new Set([
   "sex",
   "label",
@@ -816,6 +818,7 @@ var LAYOUT_DIRECTIONS = [
   "right"
 ];
 var GRID_SIZES = ["narrow", "wide"];
+var IMAGE_TYPES = ["png", "svg"];
 var RELATION_TYPES = [
   "married",
   "divorced",
@@ -912,10 +915,13 @@ function parseCaregram(input) {
     }
   }
   const parsedMeta = parseMeta(v, raw.meta);
+  const parsedRender = parseRender(v, raw.render);
   const sections = {
     meta: parsedMeta.meta,
-    showMeta: parsedMeta.showMeta,
-    gridSize: parsedMeta.gridSize,
+    anonymized: parsedMeta.anonymized,
+    showMeta: parsedRender.showMeta,
+    gridSize: parsedRender.gridSize,
+    imageType: parsedRender.imageType,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -931,8 +937,10 @@ function parseCaregram(input) {
   const ast = {
     version: 1,
     meta: sections.meta,
+    anonymized: sections.anonymized,
     showMeta: sections.showMeta,
     gridSize: sections.gridSize,
+    imageType: sections.imageType,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -943,32 +951,34 @@ function parseCaregram(input) {
 }
 function parseMeta(v, value) {
   const meta = {};
-  let showMeta = true;
-  let gridSize = "narrow";
-  if (value === void 0) return { meta, showMeta, gridSize };
+  let anonymized = false;
+  if (value === void 0) return { meta, anonymized };
   if (!isRecord(value)) {
     v.error("meta", "\u30AA\u30D6\u30B8\u30A7\u30AF\u30C8\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
-    return { meta, showMeta, gridSize };
+    return { meta, anonymized };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
-      if (typeof item !== "boolean") {
-        v.error("meta.show", "true / false \u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
-        continue;
-      }
-      showMeta = item;
+      v.error(
+        "meta.show",
+        "\u5EC3\u6B62\u3055\u308C\u307E\u3057\u305F\u3002render.show_meta \u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044"
+      );
       continue;
     }
     if (key === "grid") {
-      if (typeof item === "string" && GRID_SIZES.includes(item)) {
-        gridSize = item;
-        meta[key] = item;
-      } else {
-        v.error(
-          "meta.grid",
-          `${quoteList(GRID_SIZES)} \u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044`
-        );
+      v.error("meta.grid", "\u5EC3\u6B62\u3055\u308C\u307E\u3057\u305F\u3002render.grid \u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
+      continue;
+    }
+    if (key === "image") {
+      v.error("meta.image", "\u5EC3\u6B62\u3055\u308C\u307E\u3057\u305F\u3002render.image \u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
+      continue;
+    }
+    if (key === "anonymized") {
+      if (typeof item !== "boolean") {
+        v.error("meta.anonymized", "true / false \u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
+        continue;
       }
+      anonymized = item;
       continue;
     }
     if (typeof item !== "string") {
@@ -977,7 +987,46 @@ function parseMeta(v, value) {
     }
     meta[key] = item;
   }
-  return { meta, showMeta, gridSize };
+  return { meta, anonymized };
+}
+function parseRender(v, value) {
+  let showMeta = true;
+  let gridSize = "narrow";
+  let imageType = "png";
+  if (value === void 0) return { showMeta, gridSize, imageType };
+  if (!isRecord(value)) {
+    v.error("render", "\u30AA\u30D6\u30B8\u30A7\u30AF\u30C8\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
+    return { showMeta, gridSize, imageType };
+  }
+  v.unknownKeys("render", value, RENDER_KEYS);
+  if (value.show_meta !== void 0) {
+    if (typeof value.show_meta !== "boolean") {
+      v.error("render.show_meta", "true / false \u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
+    } else {
+      showMeta = value.show_meta;
+    }
+  }
+  if (value.grid !== void 0) {
+    if (typeof value.grid === "string" && GRID_SIZES.includes(value.grid)) {
+      gridSize = value.grid;
+    } else {
+      v.error(
+        "render.grid",
+        `${quoteList(GRID_SIZES)} \u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044`
+      );
+    }
+  }
+  if (value.image !== void 0) {
+    if (typeof value.image === "string" && IMAGE_TYPES.includes(value.image)) {
+      imageType = value.image;
+    } else {
+      v.error(
+        "render.image",
+        `${quoteList(IMAGE_TYPES)} \u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044`
+      );
+    }
+  }
+  return { showMeta, gridSize, imageType };
 }
 function parsePersons(v, value) {
   const persons = {};

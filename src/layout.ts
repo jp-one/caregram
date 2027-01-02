@@ -28,7 +28,7 @@ export interface LayoutResult {
   households: HouseholdBox[];
 }
 
-// 1 マスは正方形。meta.grid で narrow / wide を選択できる。
+// 1 マスは正方形。render.grid で narrow / wide を選択できる。
 export const GRID_CELL_SIZES: Record<GridSize, number> = {
   narrow: 120,
   wide: 180,
