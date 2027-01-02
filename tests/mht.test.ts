@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
+import { NON_ANONYMIZED_WARNING } from "../src/anonymization";
 import { encodeCaregram } from "../src/encode";
 import {
   buildCaregramMht,
@@ -92,6 +93,7 @@ test("buildCaregramMht creates a valid multipart/related MHT containing share UR
     svg,
     shareUrl,
     imageType: "svg",
+    anonymized: true,
     date: fixedDate,
     boundary: "----CaregramBoundary-test----",
   });
@@ -133,6 +135,33 @@ test("buildCaregramMht creates a valid multipart/related MHT containing share UR
     decodedHtml.includes('<div class="image-title">画像<span class="image-type">SVG</span></div>'),
     "画像の見出し行に画像タイプ（SVG）が表示されていること",
   );
+  assert.ok(
+    !decodedHtml.includes('class="warning"'),
+    "anonymized: true のとき警告を表示しないこと",
+  );
+  assert.ok(!decodedHtml.includes("<script"), "MHT 内にスクリプトを含めないこと");
+});
+
+test("buildCaregramMht shows an anonymization warning when anonymized is false", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+  const mht = buildCaregramMht({
+    svg,
+    shareUrl: "https://example.com/caregram/#v1:abc",
+    imageType: "svg",
+    anonymized: false,
+    boundary: "----CaregramBoundary-warning----",
+  });
+  const htmlPart = mht
+    .split("------CaregramBoundary-warning----\r\n")[1]
+    .replace(/\r\n------CaregramBoundary-warning------\r\n$/, "");
+  const decodedHtml = decodeQuotedPrintable(htmlPart.split("\r\n\r\n")[1]);
+
+  assert.ok(
+    decodedHtml.includes(
+      `<div class="warning" role="alert">${NON_ANONYMIZED_WARNING}</div>`,
+    ),
+    "anonymized: false のとき警告を表示すること",
+  );
   assert.ok(!decodedHtml.includes("<script"), "MHT 内にスクリプトを含めないこと");
 });
 
@@ -148,6 +177,7 @@ test("buildCaregramMht embeds PNG data URI and image type heading when imageType
     svg,
     shareUrl,
     pngDataUri,
+    anonymized: true,
     boundary,
   });
   const htmlPart = mht
@@ -172,6 +202,7 @@ test("buildCaregramMht handles edge cases and validates inputs", () => {
     svg: xmlSvg,
     shareUrl: "https://example.com/caregram/caregram.html#v1:abc",
     imageType: "svg",
+    anonymized: true,
     boundary: "----CaregramBoundary-alt----",
   });
   assert.ok(
@@ -199,7 +230,12 @@ test("buildCaregramMht output parses cleanly with Python email MIME parser", asy
   const svg = renderCaregramSVG(ast);
   const hash = await encodeCaregram(SAMPLE_DSL);
   const shareUrl = `https://jp-one.github.io/caregram/#${hash}`;
-  const mht = buildCaregramMht({ svg, shareUrl, imageType: "svg" });
+  const mht = buildCaregramMht({
+    svg,
+    shareUrl,
+    imageType: "svg",
+    anonymized: true,
+  });
 
   const pythonScript = [
     "import email, json, sys",

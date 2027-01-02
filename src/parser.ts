@@ -35,12 +35,15 @@ export class CaregramParseError extends Error {
 const TOP_LEVEL_KEYS = new Set([
   "version",
   "meta",
+  "render",
   "persons",
   "households",
   "relations",
   "ecomaps",
   "layout",
 ]);
+
+const RENDER_KEYS = new Set(["show_meta", "grid", "image"]);
 
 const PERSON_KEYS = new Set([
   "sex",
@@ -178,6 +181,7 @@ class Validator {
 
 interface RawSection {
   meta: Record<string, string>;
+  anonymized: boolean;
   showMeta: boolean;
   gridSize: GridSize;
   imageType: ImageType;
@@ -225,11 +229,13 @@ export function parseCaregram(input: string): ParseResult {
   }
 
   const parsedMeta = parseMeta(v, raw.meta);
+  const parsedRender = parseRender(v, raw.render);
   const sections: RawSection = {
     meta: parsedMeta.meta,
-    showMeta: parsedMeta.showMeta,
-    gridSize: parsedMeta.gridSize,
-    imageType: parsedMeta.imageType,
+    anonymized: parsedMeta.anonymized,
+    showMeta: parsedRender.showMeta,
+    gridSize: parsedRender.gridSize,
+    imageType: parsedRender.imageType,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -248,6 +254,7 @@ export function parseCaregram(input: string): ParseResult {
   const ast: CaregramAST = {
     version: 1,
     meta: sections.meta,
+    anonymized: sections.anonymized,
     showMeta: sections.showMeta,
     gridSize: sections.gridSize,
     imageType: sections.imageType,
@@ -266,53 +273,37 @@ function parseMeta(
   value: unknown,
 ): {
   meta: Record<string, string>;
-  showMeta: boolean;
-  gridSize: GridSize;
-  imageType: ImageType;
+  anonymized: boolean;
 } {
   const meta: Record<string, string> = {};
-  let showMeta = true;
-  let gridSize: GridSize = "narrow";
-  let imageType: ImageType = "png";
-  if (value === undefined) return { meta, showMeta, gridSize, imageType };
+  let anonymized = false;
+  if (value === undefined) return { meta, anonymized };
   if (!isRecord(value)) {
     v.error("meta", "オブジェクトで指定してください");
-    return { meta, showMeta, gridSize, imageType };
+    return { meta, anonymized };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
-      if (typeof item !== "boolean") {
-        v.error("meta.show", "true / false で指定してください");
-        continue;
-      }
-      showMeta = item;
+      v.error(
+        "meta.show",
+        "廃止されました。render.show_meta を指定してください",
+      );
       continue;
     }
     if (key === "grid") {
-      if (typeof item === "string" && GRID_SIZES.includes(item as GridSize)) {
-        gridSize = item as GridSize;
-        meta[key] = item;
-      } else {
-        v.error(
-          "meta.grid",
-          `${quoteList(GRID_SIZES)} のいずれかを指定してください`,
-        );
-      }
+      v.error("meta.grid", "廃止されました。render.grid を指定してください");
       continue;
     }
     if (key === "image") {
-      if (
-        typeof item === "string" &&
-        IMAGE_TYPES.includes(item as ImageType)
-      ) {
-        imageType = item as ImageType;
-        meta[key] = item;
-      } else {
-        v.error(
-          "meta.image",
-          `${quoteList(IMAGE_TYPES)} のいずれかを指定してください`,
-        );
+      v.error("meta.image", "廃止されました。render.image を指定してください");
+      continue;
+    }
+    if (key === "anonymized") {
+      if (typeof item !== "boolean") {
+        v.error("meta.anonymized", "true / false で指定してください");
+        continue;
       }
+      anonymized = item;
       continue;
     }
     if (typeof item !== "string") {
@@ -321,7 +312,61 @@ function parseMeta(
     }
     meta[key] = item;
   }
-  return { meta, showMeta, gridSize, imageType };
+  return { meta, anonymized };
+}
+
+function parseRender(
+  v: Validator,
+  value: unknown,
+): {
+  showMeta: boolean;
+  gridSize: GridSize;
+  imageType: ImageType;
+} {
+  let showMeta = true;
+  let gridSize: GridSize = "narrow";
+  let imageType: ImageType = "png";
+  if (value === undefined) return { showMeta, gridSize, imageType };
+  if (!isRecord(value)) {
+    v.error("render", "オブジェクトで指定してください");
+    return { showMeta, gridSize, imageType };
+  }
+  v.unknownKeys("render", value, RENDER_KEYS);
+
+  if (value.show_meta !== undefined) {
+    if (typeof value.show_meta !== "boolean") {
+      v.error("render.show_meta", "true / false で指定してください");
+    } else {
+      showMeta = value.show_meta;
+    }
+  }
+  if (value.grid !== undefined) {
+    if (
+      typeof value.grid === "string" &&
+      GRID_SIZES.includes(value.grid as GridSize)
+    ) {
+      gridSize = value.grid as GridSize;
+    } else {
+      v.error(
+        "render.grid",
+        `${quoteList(GRID_SIZES)} のいずれかを指定してください`,
+      );
+    }
+  }
+  if (value.image !== undefined) {
+    if (
+      typeof value.image === "string" &&
+      IMAGE_TYPES.includes(value.image as ImageType)
+    ) {
+      imageType = value.image as ImageType;
+    } else {
+      v.error(
+        "render.image",
+        `${quoteList(IMAGE_TYPES)} のいずれかを指定してください`,
+      );
+    }
+  }
+  return { showMeta, gridSize, imageType };
 }
 
 function parsePersons(

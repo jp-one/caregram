@@ -2,7 +2,12 @@ export const SAMPLE_DSL = `version: 1
 meta:
   as_of: 2026-12-28
   case_id: CASE-042
-  anonymized: "true"
+  anonymized: true
+
+render:
+  show_meta: true
+  grid: narrow
+  image: png
 
 persons:
   p1: { sex: F, age: 84, self: true, kinship: "本人", condition: "要支援2" }

@@ -83,6 +83,7 @@ export type ImageType = "png" | "svg";
 export interface CaregramAST {
   version: 1;
   meta: Record<string, string>;
+  anonymized: boolean;
   showMeta: boolean;
   gridSize: GridSize;
   imageType: ImageType;

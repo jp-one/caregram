@@ -23,9 +23,11 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 
 ## 2. 表示と出力
 
-- プレビューは `meta.image` に従い、`png`（既定・等倍の PNG）または `svg` で表示します。プレビュー見出しには表示中の画像タイプ（`Preview (PNG)` / `Preview (SVG)`）を表示します。
+- プレビューは `render.image` に従い、`png`（既定・等倍の PNG）または `svg` で表示します。プレビュー見出しには表示中の画像タイプ（`Preview (PNG)` / `Preview (SVG)`）を表示します。
+- `meta.anonymized` が `false`（省略時を含む）のとき、プレビュー上部に未匿名化の警告を表示します。
 - エディターのヘッダーには SVG・PNG の保存ボタンを置きません。
-- ファイル保存では、現在の図の共有 URL（`#v1:...`）へのリンクと画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram-<case_id>.mht`、`meta.case_id` 未設定時は `caregram.mht`）を生成します。ファイル名に使用できない文字や空白は `-` に置換されます。HTML パートは `quoted-printable` で格納し、画像は別パートとして内部参照するのではなく、`meta.image` に従った data URI（`data:image/png;base64,...` または `data:image/svg+xml;base64,...`）として `img` タグに埋め込みます（画像を別タブで開いた際にも画像として表示できるようにするため）。ブラウザー内のみで生成します。
+- ファイル保存では、現在の図の共有 URL（`#v1:...`）へのリンクと画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram-<case_id>.mht`、`meta.case_id` 未設定時は `caregram.mht`）を生成します。ファイル名に使用できない文字や空白は `-` に置換されます。HTML パートは `quoted-printable` で格納し、画像は別パートとして内部参照するのではなく、`render.image` に従った data URI（`data:image/png;base64,...` または `data:image/svg+xml;base64,...`）として `img` タグに埋め込みます（画像を別タブで開いた際にも画像として表示できるようにするため）。ブラウザー内のみで生成します。
+- `meta.anonymized` が `false` のとき、ファイル保存前に確認ダイアログを表示し、MHT の HTML にも警告を表示します。確認ダイアログでキャンセルすると保存しません。
 - MHT の HTML には画像の見出し行を追加し、画像タイプ（`PNG` / `SVG`）を表示します。
 - MHT ファイル内はブラウザーのサンドボックスによりスクリプトが実行されないため、MHT の HTML にはスクリプトを含めません。
 - `?view=only` を URL に付けると、DSL エディターを隠して図のみを表示できます。
@@ -37,6 +39,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 - 共有 URL には DSL を `deflate-raw` で圧縮し、Base64 URL-safe 形式にした `#v1:<データ>` を付与します。
 - `?view=only` を付けると、共有 URL を Viewer 表示で開けます。
 - ハッシュのバージョンは `v1:` のみ対応します。DSL の文書形式は YAML / JSON に変わりましたが、ハッシュの版数は `v1:` のままです。
+- `meta.anonymized` が `false` の DSL を含む共有 URL を開くと、プレビュー上部に未匿名化の警告を表示します。
 - 旧来の行指向記法で作成された共有 URL は、新構文として解釈されないため復元できません。
 - ハッシュから DSL を復元できない場合はエラーを表示し、サンプルデータを表示します。
 

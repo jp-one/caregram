@@ -1,3 +1,4 @@
+import { NON_ANONYMIZED_WARNING } from "./anonymization";
 import type { ImageType } from "./types";
 
 export interface CaregramMhtOptions {
@@ -5,6 +6,7 @@ export interface CaregramMhtOptions {
   shareUrl: string;
   imageType?: ImageType;
   pngDataUri?: string;
+  anonymized?: boolean;
   date?: Date;
   boundary?: string;
 }
@@ -153,10 +155,16 @@ function buildMhtHtml(
   shareUrl: string,
   imageDataUri: string,
   imageType: ImageType,
+  anonymized: boolean,
 ): string {
   const safeShareUrl = escHtml(shareUrl);
   const safeImageDataUri = escHtml(imageDataUri);
   const imageTypeLabel = imageType === "png" ? "PNG" : "SVG";
+  const warningHtml = anonymized
+    ? []
+    : [
+        `<div class="warning" role="alert">${escHtml(NON_ANONYMIZED_WARNING)}</div>`,
+      ];
 
   return [
     "<!doctype html>",
@@ -168,6 +176,7 @@ function buildMhtHtml(
     "<style>",
     "*{box-sizing:border-box}",
     'body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;color:#1f2328;background:#f6f8fa}',
+    ".warning{padding:10px 16px;border-bottom:1px solid #d4a72c;background:#fff8c5;color:#7d4e00;font-size:0.85rem;font-weight:600;line-height:1.45}",
     ".header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#ffffff;border-bottom:1px solid #d0d7de}",
     ".brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}",
     ".brand strong{font-size:1.05rem}",
@@ -190,6 +199,7 @@ function buildMhtHtml(
     "</div>",
     `<a class="share-link" href="${safeShareUrl}" target="_blank" rel="noopener noreferrer">共有URLを開く</a>`,
     "</header>",
+    ...warningHtml,
     '<main class="diagram">',
     '<div class="image-heading">',
     `<div class="image-title">画像<span class="image-type">${imageTypeLabel}</span></div>`,
@@ -221,7 +231,8 @@ export function buildCaregramMht(options: CaregramMhtOptions): string {
 
   const { htmlLocation } = resolveArchiveUrls(shareUrl);
   const boundary = options.boundary ?? createBoundary();
-  const html = buildMhtHtml(shareUrl, imageDataUri, imageType);
+  const anonymized = options.anonymized ?? false;
+  const html = buildMhtHtml(shareUrl, imageDataUri, imageType, anonymized);
 
   const encodedHtml = encodeQuotedPrintable(html);
 

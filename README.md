@@ -8,17 +8,17 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## 特徴
 - **完全静的（GitHub Pages対応）**: サーバー送信なし。ブラウザ内のみでパース・SVG描画を行います。
-- **YAML / JSON 入力**: 標準 YAML 1.2 を主形式、JSON を副形式として、ジェノグラムとエコマップを1枚の図に描画します。`meta.image` で `png`（等倍）/ `svg` を指定できます。
+- **YAML / JSON 入力**: 標準 YAML 1.2 を主形式、JSON を副形式として、ジェノグラムとエコマップを1枚の図に描画します。`render.image` で `png`（等倍）/ `svg` を指定できます。`meta.anonymized` が `false` の場合は未匿名化の警告を表示します。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
 - **共有API（Vercel Functions）**: `/api?d=v1:...&format=dsl|svg|png` で DSL / SVG / PNG を返却。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
-- **帳票向け出力**: `meta.image`（`png` 等倍 / `svg`、既定 `png`）に従ったプレビュー、MHT（共有URLリンク＋画像埋め込み）に対応。
+- **帳票向け出力**: `render.image`（`png` 等倍 / `svg`、既定 `png`）に従ったプレビュー、MHT（共有URLリンク＋画像埋め込み）に対応。未匿名化時は保存前と MHT 内に警告を表示。
 
 ## 使い方
 1. エディターのサンプルを参考に Caregram DSL（YAML / JSON）を入力すると、プレビューが自動更新されます。
 2. 描画に成功した DSL とエディター／プレビューの区切り位置はブラウザ内のローカルデータベース（IndexedDB）に自動保存され、リロード後も前回の状態を表示します。
 3. **リセット**で保存済みの DSL と区切り位置を初期状態に戻せます。
-4. **ファイル保存**では、共有URLへのリンクと `meta.image` に従った画像を含む単一 MHT ファイルを保存できます。
+4. **ファイル保存**では、共有URLへのリンクと `render.image` に従った画像を含む単一 MHT ファイルを保存できます。
 
 ## 仕様書
 - [Caregram DSL 仕様](docs/dsl.md)

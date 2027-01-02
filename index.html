@@ -9,7 +9,7 @@
     <header class="app-header" id="app-header">
       <div class="brand">
         <strong><a class="brand-link" href="https://jp-one.github.io/caregram/">Caregram</a></strong>
-        <span class="subtitle">ブラウザ内完結・外部送信なし（URL共有時は匿名化推奨）</span>
+        <span class="subtitle">ケアグラムは、ジェノグラムとエコマップを簡易的に描くためのDSLツールです。</span>
       </div>
       <div class="actions">
         <button id="btn-export-mht" type="button">ファイル保存</button>
@@ -38,6 +38,7 @@
       ></div>
       <section class="preview-pane">
         <div class="pane-label" id="preview-heading-label">Preview (PNG)</div>
+        <div id="anonymized-warning" class="anonymized-warning" role="alert" hidden></div>
         <div id="svg-container" class="svg-container"></div>
       </section>
     </main>

@@ -1425,7 +1425,7 @@ relations:
   assert.ok(Number(coupleVb[1]) < 300, `夫婦図の余白が大きすぎます (${coupleVb[1]})`);
 });
 
-test("DSL の meta.show で meta 情報の出力を切り替えられる", () => {
+test("DSL の render.show_meta で meta 情報の出力を切り替えられる", () => {
   const defaultAst = parseCaregram(`
 meta:
   case_id: CASE-042
@@ -1437,7 +1437,8 @@ persons:
 meta:
   case_id: CASE-042
   as_of: 2026-12-28
-  show: false
+render:
+  show_meta: false
 persons:
   p1: { sex: F }
 `).ast;
@@ -1445,7 +1446,8 @@ persons:
 meta:
   case_id: CASE-042
   as_of: 2026-12-28
-  show: true
+render:
+  show_meta: true
 persons:
   p1: { sex: F }
 `).ast;
@@ -1469,30 +1471,30 @@ persons:
   assert.throws(
     () =>
       parseCaregram(`
-meta:
-  show: "false"
+render:
+  show_meta: "false"
 persons:
   p1: { sex: F }
 `),
     (err: unknown) =>
       err instanceof CaregramParseError &&
-      err.errors.some((e) => e.startsWith("meta.show:")),
+      err.errors.some((e) => e.startsWith("render.show_meta:")),
   );
 });
 
-test("DSL の meta.image で画像タイプを指定でき、既定は png", () => {
+test("DSL の render.image で画像タイプを指定でき、既定は png", () => {
   const defaultAst = parseCaregram(`
 persons:
   p1: { sex: F }
 `).ast;
   const pngAst = parseCaregram(`
-meta:
+render:
   image: png
 persons:
   p1: { sex: F }
 `).ast;
   const svgAst = parseCaregram(`
-meta:
+render:
   image: svg
 persons:
   p1: { sex: F }
@@ -1501,23 +1503,74 @@ persons:
   assert.equal(defaultAst.imageType, "png");
   assert.equal(pngAst.imageType, "png");
   assert.equal(svgAst.imageType, "svg");
-  assert.equal(svgAst.meta.image, "svg");
 
   const errors = getErrors(`
-meta:
+render:
   image: jpeg
 persons:
   p1: { sex: F }
 `);
-  assert.ok(errors.some((e) => e.startsWith("meta.image:")));
+  assert.ok(errors.some((e) => e.startsWith("render.image:")));
 
   const typeErrors = getErrors(`
-meta:
+render:
   image: 1
 persons:
   p1: { sex: F }
 `);
-  assert.ok(typeErrors.some((e) => e.startsWith("meta.image:")));
+  assert.ok(typeErrors.some((e) => e.startsWith("render.image:")));
+});
+
+test("DSL の meta.anonymized は真偽値で指定し、省略時は false", () => {
+  const defaultAst = parseCaregram(`
+persons:
+  p1: { sex: F }
+`).ast;
+  const anonymizedAst = parseCaregram(`
+meta:
+  anonymized: true
+persons:
+  p1: { sex: F }
+`).ast;
+  const notAnonymizedAst = parseCaregram(`
+meta:
+  anonymized: false
+persons:
+  p1: { sex: F }
+`).ast;
+
+  assert.equal(defaultAst.anonymized, false);
+  assert.equal(anonymizedAst.anonymized, true);
+  assert.equal(notAnonymizedAst.anonymized, false);
+
+  const errors = getErrors(`
+meta:
+  anonymized: "true"
+persons:
+  p1: { sex: F }
+`);
+  assert.ok(errors.some((e) => e.startsWith("meta.anonymized:")));
+});
+
+test("旧 meta.show / meta.grid / meta.image は render への移行を案内するエラーになる", () => {
+  for (const [key, value, replacement] of [
+    ["show", "false", "render.show_meta"],
+    ["grid", "narrow", "render.grid"],
+    ["image", "png", "render.image"],
+  ] as const) {
+    const errors = getErrors(`
+meta:
+  ${key}: ${value}
+persons:
+  p1: { sex: F }
+`);
+    assert.ok(
+      errors.some(
+        (e) => e.startsWith(`meta.${key}:`) && e.includes(replacement),
+      ),
+      `meta.${key} の廃止エラーに ${replacement} への案内が含まれていません`,
+    );
+  }
 });
 
 test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {

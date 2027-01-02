@@ -210,6 +210,21 @@ textarea#dsl-input {
   color: #9a6700;
 }
 
+.anonymized-warning {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid #d4a72c;
+  background: #fff8c5;
+  color: #7d4e00;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.anonymized-warning[hidden] {
+  display: none;
+}
+
 .svg-container {
   flex: 1;
   min-width: 0;

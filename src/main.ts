@@ -1,4 +1,5 @@
 import "./style.css";
+import { NON_ANONYMIZED_WARNING } from "./anonymization";
 import { decodeCaregram, encodeCaregram } from "./encode";
 import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
@@ -15,6 +16,9 @@ import {
 
 const input = document.getElementById("dsl-input") as HTMLTextAreaElement;
 const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
+const anonymizedWarning = document.getElementById(
+  "anonymized-warning",
+) as HTMLDivElement;
 const statusBar = document.getElementById("status-bar") as HTMLDivElement;
 const workspace = document.getElementById("workspace") as HTMLElement;
 const paneResizer = document.getElementById("pane-resizer") as HTMLDivElement;
@@ -38,6 +42,7 @@ const stackedMediaQuery = window.matchMedia("(max-width: 820px)");
 let currentSvg = "";
 let currentDsl = "";
 let currentCaseId: string | undefined;
+let currentAnonymized = false;
 let currentImageType: ImageType = "png";
 let previewRenderToken = 0;
 let editorSizePercent = DEFAULT_EDITOR_SIZE;
@@ -60,7 +65,9 @@ function render(options?: { persist?: boolean }): void {
     currentSvg = renderCaregramSVG(ast);
     currentDsl = input.value;
     currentCaseId = ast.meta.case_id;
+    currentAnonymized = ast.anonymized;
     currentImageType = ast.imageType;
+    updateAnonymizationWarning(currentAnonymized);
     renderPreview(currentImageType);
     if (persist && !isViewOnly) {
       void saveStoredDsl(currentDsl);
@@ -85,6 +92,11 @@ function render(options?: { persist?: boolean }): void {
       "error",
     );
   }
+}
+
+function updateAnonymizationWarning(anonymized: boolean): void {
+  anonymizedWarning.textContent = anonymized ? "" : NON_ANONYMIZED_WARNING;
+  anonymizedWarning.hidden = anonymized;
 }
 
 function renderPreview(imageType: ImageType): void {
@@ -208,6 +220,14 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 btnExportMht.addEventListener("click", async () => {
   if (!currentSvg) return;
+  if (
+    !currentAnonymized &&
+    !window.confirm(
+      `${NON_ANONYMIZED_WARNING}\n\nこのままMHTファイルを保存しますか？`,
+    )
+  ) {
+    return;
+  }
   try {
     const hash = await encodeCaregram(currentDsl);
     const shareUrl = buildStaticShareUrl(hash);
@@ -218,6 +238,7 @@ btnExportMht.addEventListener("click", async () => {
       shareUrl,
       imageType: currentImageType,
       pngDataUri,
+      anonymized: currentAnonymized,
     });
     const filename = buildMhtFilename(currentCaseId);
     downloadBlob(new Blob([mht], { type: "multipart/related;charset=utf-8" }), filename);
