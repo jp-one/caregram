@@ -28,7 +28,7 @@
       }
     },
     {
-      "label": "OpenCode: Start (Sync -> Run)",
+      "label": "OpenCode: Start Hybrid (Sync -> Run)",
       "type": "shell",
       "command": "opencode",
       "dependsOn": ["OpenCode: Sync Free Model"],

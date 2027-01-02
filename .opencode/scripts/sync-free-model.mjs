@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const PRIMARY_ROLES = ["build", "plan", "tuner", "reviewer"];
+const PRIMARY_ROLES = ["hybrid", "plan", "tuner", "reviewer"];
 const VISION_ROLES = ["vision-dsl"];
 const CATALOG_URL = "https://models.opencode.ai/experimental/v2.0/api.json?type=chat,image";
 const LOCAL_VISION_FALLBACK = "ollama/qwen3.5:9b";
@@ -52,7 +52,7 @@ function printHelp() {
 
 Options:
   --config <path>         Path to opencode.jsonc (default: ./opencode.jsonc)
-  --model <id>            Explicitly set DYNAMIC_FREE_PRIMARY (build/plan/tuner/reviewer)
+  --model <id>            Explicitly set DYNAMIC_FREE_PRIMARY (hybrid/plan/tuner/reviewer)
   --vision-model <id>     Explicitly set DYNAMIC_FREE_VISION (vision-dsl)
   --list                  List detected free-tier candidate models with vision status
   --dry-run               Print planned changes without writing or backing up

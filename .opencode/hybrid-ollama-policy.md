@@ -13,7 +13,8 @@
 | ハードウェア | Intel Iris（内蔵GPU） / RAM 32GB |
 | 対象スタック | **TypeScript**（`src/`・`api-src/`・`tests/`）、**Vite**（`base: "/caregram/"`）、**esbuild**（`api/index.js`）、**MkDocs**（`mkdocs-material` / `mkdocs.yml` / `docs/`）、**GitHub Pages**（`.github/workflows/deploy.yml`）、**Vercel**（`vercel.json`） |
 | ビルド・検証 | `npm test`（`tsx --test tests/*.test.ts`）、`npm run build`（`tsc && tsc -p tsconfig.api.json && npm run build:api && vite build`）、`mkdocs build --strict` |
-| クラウド無料枠（テキスト/コード） | `DYNAMIC_FREE_PRIMARY` → `build` / `plan` / `reviewer` / `tuner` に動的反映 |
+| 起動時の既定モード | `default_agent: "hybrid"`（`build` は OpenCode 標準のまま未上書きで保持し、`Tab` 等で切り替え可能） |
+| クラウド無料枠（テキスト/コード） | `DYNAMIC_FREE_PRIMARY` → `hybrid` / `plan` / `reviewer` / `tuner` に動的反映 |
 | クラウド無料枠（画像→DSL） | `DYNAMIC_FREE_VISION` → `vision-dsl` に動的反映。**モデル名（例: `-vl-`）では判断せず、OpenCode カタログの `capabilities.input` に `image/png` または `image` を含むことを必ず確認**（例: `opencode/nemotron-3.5-super-vl-free` はカタログ上 `text` のみの非対応） |
 | Ollama ローカルモデル | `explore` / `worker-fast` に `ollama/qwen3.5:9b` を単一常駐で半固定（`vision`・`tools`・`thinking` 対応）。**勝手な `ollama pull` / `ollama rm` は絶対に行わない** |
 | Ollama 接続先 | `opencode.jsonc` の `providers.ollama.settings.baseURL`（`http://host.docker.internal:11434/v1`）を保持 |
@@ -56,7 +57,7 @@
 
 | エージェント | 種別 / モデル | 主な役割 | `edit` | `shell` |
 | --- | --- | --- | --- | --- |
-| `build` | primary / `DYNAMIC_FREE_PRIMARY` | 司令塔。TypeScript 跨ぎ修正・Vite/esbuild ビルド・MkDocs / GitHub Pages / Vercel 整合・結果統合・最終 diff 確認 | `allow` | `allow` |
+| `hybrid` | primary（既定） / `DYNAMIC_FREE_PRIMARY` | ハイブリッド司令塔。TypeScript 跨ぎ修正・Vite/esbuild ビルド・MkDocs / GitHub Pages / Vercel 整合・結果統合・最終 diff 確認 | `allow` | `allow` |
 | `plan` | primary / `DYNAMIC_FREE_PRIMARY` | 編集なしでの方針設計・タスク分解・影響範囲整理 | `deny` | `deny` |
 | `explore` | subagent / `ollama/qwen3.5:9b` | 3 ファイル以上の TS / MD / YAML 検索・構造把握・影響範囲調査 | `deny` | `deny` |
 | `worker-fast` | subagent / `ollama/qwen3.5:9b` | TypeScript 単体テスト雛形（`tests/*.test.ts`）・JSDoc/コメント・MkDocs Markdown 整形・局所修正 | `allow` | `allow` |
@@ -64,15 +65,15 @@
 | `reviewer` | subagent / `DYNAMIC_FREE_PRIMARY` | 任意実行の差分レビュー（ユーザー確認後にのみ実行） | `deny` | `allow` |
 | `tuner` | primary / `DYNAMIC_FREE_PRIMARY` | `opencode.jsonc` 診断・無料枠（テキスト＆画像対応）再選定・Caregram 向けスモークテスト・ロールバック判断 | `allow` | `allow` |
 
-> **OpenCode v2 スキーマ補足**: `opencode.jsonc` では非推奨の `agent` / `prompt` / `permission`（`bash`）ではなく、v2 正式キーの `agents` / `system` / `permissions`（`{ action, resource, effect }`、シェル操作は `action: "shell"`）を使用します。
+> **OpenCode v2 スキーマ補足**: `opencode.jsonc` では非推奨の `agent` / `prompt` / `permission`（`bash`）や `mode` ではなく、v2 正式キーの `default_agent` / `agents` / `system` / `permissions`（`{ action, resource, effect }`、シェル操作は `action: "shell"`）を使用します。`build` は OpenCode 標準のまま未上書きとし、`hybrid` を既定モード（`default_agent: "hybrid"`）として追加しています。
 
 ### 委譲ルール
 
 - **3 ファイル以上の調査** → `explore` へ絞り込んだクエリで委譲する。
 - **小さな定型作業**（テスト雛形・コメント・MkDocs Markdown 整形・局所修正） → `worker-fast` へ対象ファイルを絞って委譲する。
-- **ジェノグラム / エコマップ PNG → Caregram DSL 下書き** → `vision-dsl` へ公開・匿名化済み画像パスと参照すべき仕様（`docs/dsl.md` / `src/sample.ts`）を渡して委譲し、返された YAML の保存・パース確認・`npm test` 実行は `build` が行う。
-- **重要コア・跨ぎ変更**（`src/parser.ts`・`src/layout.ts`・`src/geometry.ts`・`src/renderer.ts`・`api-src/share.ts`、`vercel.json`・`.github/workflows/deploy.yml`・`mkdocs.yml` の構造変更） → `build` が担当する。
-- **フォールバック規約**: Ollama 側でタイムアウト・tool call 失敗・出力崩れが起きた場合は再試行せず `build` が引き継ぐ。クラウド画像モデルで画像入力拒否・障害が起きた場合は、匿名化済み画像に限り `ollama/qwen3.5:9b` を暫定利用するかユーザーへ報告する。
+- **ジェノグラム / エコマップ PNG → Caregram DSL 下書き** → `vision-dsl` へ公開・匿名化済み画像パスと参照すべき仕様（`docs/dsl.md` / `src/sample.ts`）を渡して委譲し、返された YAML の保存・パース確認・`npm test` 実行は `hybrid` が行う。
+- **重要コア・跨ぎ変更**（`src/parser.ts`・`src/layout.ts`・`src/geometry.ts`・`src/renderer.ts`・`api-src/share.ts`、`vercel.json`・`.github/workflows/deploy.yml`・`mkdocs.yml` の構造変更） → `hybrid` が担当する。
+- **フォールバック規約**: Ollama 側でタイムアウト・tool call 失敗・出力崩れが起きた場合は再試行せず `hybrid` が引き継ぐ。クラウド画像モデルで画像入力拒否・障害が起きた場合は、匿名化済み画像に限り `ollama/qwen3.5:9b` を暫定利用するかユーザーへ報告する。
 
 ---
 
