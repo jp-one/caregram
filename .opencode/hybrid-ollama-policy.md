@@ -19,6 +19,7 @@
 | クラウド無料枠（画像→DSL） | `DYNAMIC_FREE_VISION` は予約。既定の `vision-dsl` はローカル。品質劣化時に tuner がクラウド利用を提案し、承認された場合のみ使う |
 | クラウド利用の原則 | 自動フォールバックで無料枠へ逃げない。使う場合は **その都度クラウドかローカルかを理由付きで提案**し、承認を得る |
 | Ollama 接続先 | `opencode.jsonc` の `providers.ollama.settings.baseURL`（`http://host.docker.internal:11434/v1`）を保持 |
+| Ollama タイムアウト | `providers.ollama.settings` に `headerTimeout: 1800000`（30分） / `chunkTimeout: 5400000`（90分）。`timeout` は未設定（既定なし）。provider 全体に適用 |
 
 ### Intel Iris / RAM 32GB 制約
 
@@ -110,7 +111,7 @@
 
 1. **現状・プロジェクト確認（読み取りのみ）**
    - リポジトリのトップ構成および設定・規約ファイル（例: `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `tsconfig*.json`, `vite.config.*`, `mkdocs.yml`, `README.md`, `AGENTS.md`, `.devcontainer/`, `.github/workflows/`, `vercel.json`, `netlify.toml`, `Dockerfile`, `.opencode/`, `.vscode/tasks.json`, 画像・ドキュメントディレクトリ等）を読み取る（3 ファイル以上の探索は必要に応じて `explore` へ絞り込んで委譲してよい）
-   - `opencode.jsonc` を正本として読み込む（不要な `opencode.json` が残っている場合は警告）
+   - `opencode.jsonc` を正本として読み込む（不要な `opencode.json` が残っている場合は警告）。`providers.ollama.settings` の `headerTimeout: 1800000`（30分）・`chunkTimeout: 5400000`（90分）と `timeout` 未設定も確認する
    - `node .opencode/scripts/collect-model-usage.mjs --days 7` を実行し、出力を `usage-analyst` に渡してモデル使用状況・ローカル委譲率・無料枠消費・失敗兆候の要約を得る
    - `ollama list`（コンテナ環境では `curl -sS http://host.docker.internal:11434/api/tags`）で `capabilities`（`vision`・`tools`）とサイズを確認
    - `ollama ps`（同 `curl -sS http://host.docker.internal:11434/api/ps`）で常駐モデル数を確認（原則 1 以下）
@@ -133,7 +134,7 @@
    - クラウド利用が承認された場合は対象モデルとロールバック手順を記録し、作業完了後にローカル既定へ戻す
    - OpenCode v2 スキーマ・JSONC コメント保持のため、モデル更新は `.opencode/scripts/sync-free-model.mjs` を使用する
 4. **スモークテスト**
-   - 設定検証: JSONC パース・v2 スキーマ・`opencode --standalone debug agents`・`opencode.json` 非残存確認
+   - 設定検証: JSONC パース・v2 スキーマ・`opencode --standalone debug agents`・`opencode.json` 非残存確認、`providers.ollama.settings` の `headerTimeout`（1800000）・`chunkTimeout`（5400000）と `timeout` 未設定の確認
    - 同期検証: `node .opencode/scripts/sync-free-model.mjs --dry-run`（ローカル担当が `ollama/qwen3.5:9b` から逸脱していないことの警告確認を含む）
    - 使用状況集計: `node .opencode/scripts/collect-model-usage.mjs --days 7` の実行と `usage-analyst` への要約委譲
    - プロジェクト健全性: 現在のプロジェクトに応じた確認コマンド（Caregram では `npm test`、ビルド・ドキュメント設定に影響がある場合は `npm run build` と `mkdocs build --strict`）
