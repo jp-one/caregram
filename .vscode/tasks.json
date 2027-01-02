@@ -45,7 +45,7 @@
     {
       "label": "OpenCode: Run Tuner",
       "type": "shell",
-      "command": "opencode run --agent tuner \"AIモデルをチューニングして\"",
+      "command": "opencode mini --agent tuner --prompt \"プロジェクトに合わせてチューニングして\"",
       "options": {
         "cwd": "${workspaceFolder}"
       },

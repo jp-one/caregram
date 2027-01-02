@@ -37,7 +37,42 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 アプリは `http://127.0.0.1:5173/caregram/`、仕様書は `http://127.0.0.1:8000/` で確認できます。個別に起動する場合は `Caregram: Vite` または `Caregram: MkDocs` を選択してください。
 
 ### OpenCode + Ollama
-プロジェクトルートの `opencode.json` で Ollama を設定しています。ホスト側で Ollama を起動し、利用するモデルを取得してから Dev Container 内で OpenCode を起動してください。OpenCode が利用可能な Ollama モデルを自動検出します。
+プロジェクトルートの [opencode.jsonc](opencode.jsonc) で、無料枠クラウドモデルとローカル Ollama（`http://host.docker.internal:11434/v1`）を組み合わせたハイブリッド構成を設定しています（旧 `opencode.json` は使用しません）。詳しい運用規約は [.opencode/hybrid-ollama-policy.md](.opencode/hybrid-ollama-policy.md) を参照してください。
+
+1. ホスト側で Ollama を起動し、利用するモデル（既定: `qwen3.5:9b`）を取得します。
+2. Dev Container 内で VS Code タスクまたはターミナルから OpenCode を起動します（無料枠モデルの同期も同時に行いたい場合は `OpenCode: Start Hybrid (Sync -> Run)` を選択）。
+   ```sh
+   node .opencode/scripts/sync-free-model.mjs
+   opencode
+   ```
+   - 設定を変更してバックグラウンドサービスに反映したい場合は `opencode reload` を実行します。
+   - 候補モデルの確認（画像入力対応のチェック含む）は `node .opencode/scripts/sync-free-model.mjs --list`、事前確認は `--dry-run` が使えます。
+
+#### `tuner`（設定・モデル・プロジェクト適合）
+- 既定モードは `hybrid` ですが、初回やプロジェクト構成が変わったときは先に `tuner` を実行しておくと、リポジトリ内容と AI モデル構成をまとめて整えられます。
+- プロジェクト構成の確認・質問・提案と、AI モデル構成の診断・調整を一連のフローで担当します。
+- **VS Code タスク / 対話で使う場合**: タスク `OpenCode: Run Tuner` を実行すると、`tuner` が対話モード（`opencode mini`）で「プロジェクトに合わせてチューニングして」を開始します。
+  ```sh
+  opencode mini --agent tuner --prompt "プロジェクトに合わせてチューニングして"
+  ```
+  - 通常の `opencode` 画面から `Tab` キーで `tuner` を選んで依頼することもできます。
+  - 現在のリポジトリ内容と設定にズレがある場合は、開発環境・言語・コマンド・画像・ドキュメント・リリース先・変更範囲を確認して質問・提案します。
+- **モデル調整のみ非対話で実行する場合**:
+  ```sh
+  opencode run --agent tuner "AIモデルをチューニングして"
+  ```
+- 変更前には自動で `opencode.jsonc.bak` を作成します。設定を元に戻す場合は `cp opencode.jsonc.bak opencode.jsonc` を実行してください。
+- `ollama pull` / `ollama rm` は自動実行されません。実在の個人情報・患者識別情報や機密情報を含む文書・画像はクラウドモデルへ送らないでください（画像検証は `docs/genogram-examples/images/` の公開・匿名化済みサンプルのみ使用）。
+
+#### `hybrid`（既定の開発モード）
+- 起動時の既定エージェント（`default_agent: "hybrid"`）です。OpenCode 標準の `build` は上書きせず残しているため、`Tab` キーで切り替えられます。
+- 設計、TypeScript の複数ファイル跨ぎ修正、Vite / esbuild ビルド、MkDocs / GitHub Pages / Vercel の整合確認、最終差分確認と検証（`npm test` / `npm run build` / 必要時 `mkdocs build --strict`）を担当します。
+- 用途に応じてサブエージェントへ委譲します。
+  - `explore`（Ollama）: 3ファイル以上の検索・構造把握（読み取り専用）
+  - `worker-fast`（Ollama）: 単体テスト雛形・コメント・Markdown 整形・局所修正
+  - `vision-dsl`（画像入力対応の無料枠）: 公開・匿名化済み PNG サンプル画像からの Caregram DSL（YAML v1）下書き抽出
+  - `reviewer`（任意・確認後のみ実行）: 差分レビュー（`Critical` / `Warn` / `Info`）
+- 編集せずに設計・方針整理だけ行いたい場合は `Tab` キーで `plan` に切り替えてください。
 
 ## AIエージェントの作業履歴
 - Copilot、Antigravity、OpenCode は共通の [AGENTS.md](AGENTS.md) に従い、作業完了時に `.agents/history/` へ1件1ファイルで要約を記録します。
