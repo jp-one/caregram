@@ -28,6 +28,19 @@
       }
     },
     {
+      "label": "OpenCode: Model Usage Summary",
+      "type": "shell",
+      "command": "node .opencode/scripts/collect-model-usage.mjs --days 7",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
       "label": "OpenCode: Start Hybrid (Sync -> Run)",
       "type": "shell",
       "command": "opencode",

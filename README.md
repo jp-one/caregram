@@ -36,20 +36,23 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 アプリは `http://127.0.0.1:5173/caregram/`、仕様書は `http://127.0.0.1:8000/` で確認できます。個別に起動する場合は `Caregram: Vite` または `Caregram: MkDocs` を選択してください。
 
 ### OpenCode + Ollama
-プロジェクトルートの [opencode.jsonc](opencode.jsonc) で、無料枠クラウドモデルとローカル Ollama（`http://host.docker.internal:11434/v1`）を組み合わせたハイブリッド構成を設定しています（旧 `opencode.json` は使用しません）。詳しい運用規約は [.opencode/hybrid-ollama-policy.md](.opencode/hybrid-ollama-policy.md) を参照してください。
+プロジェクトルートの [opencode.jsonc](opencode.jsonc) で、ローカル Ollama（`http://host.docker.internal:11434/v1`）を優先し、クラウド無料枠は必要なときだけ使う構成を設定しています（旧 `opencode.json` は使用しません）。`hybrid` と通常のサブエージェントはローカル LLM を使い、クラウド無料枠は `plan` / `tuner` の手動実行と、品質劣化時に `tuner` が提案する明示的エスカレーションに限定します。詳しい運用規約は [.opencode/hybrid-ollama-policy.md](.opencode/hybrid-ollama-policy.md) を参照してください。
 
 1. ホスト側で Ollama を起動し、利用するモデル（既定: `qwen3.5:9b`）を取得します。
-2. Dev Container 内で VS Code タスクまたはターミナルから OpenCode を起動します（無料枠モデルの同期も同時に行いたい場合は `OpenCode: Start Hybrid (Sync -> Run)` を選択）。
+2. Dev Container 内で VS Code タスクまたはターミナルから OpenCode を起動します（クラウド無料枠モデルの同期も同時に行いたい場合は `OpenCode: Start Hybrid (Sync -> Run)` を選択）。同期スクリプトが更新するのは `plan` / `tuner` のクラウド枠のみで、ローカル担当は `ollama/qwen3.5:9b` に固定されます。
    ```sh
    node .opencode/scripts/sync-free-model.mjs
    opencode
    ```
    - 設定を変更してバックグラウンドサービスに反映したい場合は `opencode reload` を実行します。
    - 候補モデルの確認（画像入力対応のチェック含む）は `node .opencode/scripts/sync-free-model.mjs --list`、事前確認は `--dry-run` が使えます。
+   - モデル使用状況の集計は `node .opencode/scripts/collect-model-usage.mjs --days 7`、または VS Code タスク `OpenCode: Model Usage Summary` で取得できます（プロンプトやファイル内容は含みません）。結果を `usage-analyst` に渡して要約します。
 
 #### `tuner`（設定・モデル・プロジェクト適合）
 - 既定モードは `hybrid` ですが、初回やプロジェクト構成が変わったときは先に `tuner` を実行しておくと、リポジトリ内容と AI モデル構成をまとめて整えられます。
 - プロジェクト構成の確認・質問・提案と、AI モデル構成の診断・調整を一連のフローで担当します。
+- `collect-model-usage.mjs` の集計を `usage-analyst` に要約させ、実際のモデル使用状況を確認してから調整します。
+- ローカルモデルで品質が悪い場合は `hybrid` から `tuner` へ相談し、**クラウドとローカルのどちらを使うべきかを都度比較して提案**します。承認なしにクラウド無料枠へフォールバックしません。
 - **VS Code タスク / 対話で使う場合**: タスク `OpenCode: Run Tuner` を実行すると、`tuner` が対話モード（`opencode mini`）で「プロジェクトに合わせてチューニングして」を開始します。
   ```sh
   opencode mini --agent tuner --prompt "プロジェクトに合わせてチューニングして"
@@ -64,13 +67,15 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - `ollama pull` / `ollama rm` は自動実行されません。実在の個人情報・患者識別情報や機密情報を含む文書・画像はクラウドモデルへ送らないでください（画像検証は `docs/genogram-examples/images/` の公開・匿名化済みサンプルのみ使用）。
 
 #### `hybrid`（既定の開発モード）
-- 起動時の既定エージェント（`default_agent: "hybrid"`）です。OpenCode 標準の `build` は上書きせず残しているため、`Tab` キーで切り替えられます。
+- 起動時の既定エージェント（`default_agent: "hybrid"`）で、本体も `ollama/qwen3.5:9b` を使います。OpenCode 標準の `build` は上書きせず残しているため、`Tab` キーで切り替えられます。
 - 設計、TypeScript の複数ファイル跨ぎ修正、Vite / esbuild ビルド、MkDocs / GitHub Pages / Vercel の整合確認、最終差分確認と検証（`npm test` / `npm run build` / 必要時 `mkdocs build --strict`）を担当します。
-- 用途に応じてサブエージェントへ委譲します。
+- 用途に応じてサブエージェントへ委譲します。いずれもローカル Ollama を既定にします。
   - `explore`（Ollama）: 3ファイル以上の検索・構造把握（読み取り専用）
   - `worker-fast`（Ollama）: 単体テスト雛形・コメント・Markdown 整形・局所修正
-  - `vision-dsl`（画像入力対応の無料枠）: 公開・匿名化済み PNG サンプル画像からの Caregram DSL（YAML v1）下書き抽出
-  - `reviewer`（任意・確認後のみ実行）: 差分レビュー（`Critical` / `Warn` / `Info`）
+  - `vision-dsl`（Ollama・画像対応）: 公開・匿名化済み PNG サンプル画像からの Caregram DSL（YAML v1）下書き抽出
+  - `reviewer`（Ollama・任意・確認後のみ実行）: 差分レビュー（`Critical` / `Warn` / `Info`）
+  - `usage-analyst`（Ollama）: モデル使用状況の集計 JSON から要約とチューニング候補を作成
+- ローカルモデルで品質不足（テスト失敗の繰り返し、誤修正、出力崩れ、判断不能）が続く場合は、再試行を重ねず `tuner` へ渡す依頼文を提示します。クラウドを使うかローカルを使うかは、その都度 `tuner` が理由付きで提案します。
 - 編集せずに設計・方針整理だけ行いたい場合は `Tab` キーで `plan` に切り替えてください。
 
 ## AIエージェントの作業履歴

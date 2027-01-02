@@ -3,10 +3,19 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const PRIMARY_ROLES = ["hybrid", "plan", "tuner", "reviewer"];
-const VISION_ROLES = ["vision-dsl"];
+const PRIMARY_ROLES = ["plan", "tuner"];
+const VISION_ROLES = [];
+const LOCAL_MODEL = "ollama/qwen3.5:9b";
+const LOCAL_ROLES = [
+  "hybrid",
+  "explore",
+  "worker-fast",
+  "vision-dsl",
+  "reviewer",
+  "usage-analyst",
+];
 const CATALOG_URL = "https://models.opencode.ai/experimental/v2.0/api.json?type=chat,image";
-const LOCAL_VISION_FALLBACK = "ollama/qwen3.5:9b";
+const LOCAL_VISION_FALLBACK = LOCAL_MODEL;
 
 function parseArgs(argv) {
   const args = {
@@ -52,8 +61,8 @@ function printHelp() {
 
 Options:
   --config <path>         Path to opencode.jsonc (default: ./opencode.jsonc)
-  --model <id>            Explicitly set DYNAMIC_FREE_PRIMARY (hybrid/plan/tuner/reviewer)
-  --vision-model <id>     Explicitly set DYNAMIC_FREE_VISION (vision-dsl)
+  --model <id>            Explicitly set DYNAMIC_FREE_PRIMARY (plan/tuner)
+  --vision-model <id>     Explicitly set DYNAMIC_FREE_VISION (reserved; no cloud vision role by default)
   --list                  List detected free-tier candidate models with vision status
   --dry-run               Print planned changes without writing or backing up
   --standalone            Pass --standalone to \`opencode models\`
@@ -382,12 +391,17 @@ function validateModelId(id, label) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const catalog = await fetchCatalogCapabilities(args.noCatalog);
+  const syncVision = VISION_ROLES.length > 0;
 
   let selectedPrimary = args.model;
   let selectedVision = args.visionModel;
   let freeCandidates = [];
 
-  if (!selectedPrimary || !selectedVision || args.list) {
+  if (!syncVision && args.visionModel) {
+    console.warn("[warn] No cloud vision roles are configured; --vision-model is ignored.");
+  }
+
+  if (!selectedPrimary || (syncVision && !selectedVision) || args.list) {
     const allModels = discoverModels(args.standalone);
     freeCandidates = extractFreeCandidates(allModels);
 
@@ -415,13 +429,13 @@ async function main() {
       selectedPrimary = freeCandidates[0];
     }
 
-    if (!selectedVision && catalog.ok) {
+    if (syncVision && !selectedVision && catalog.ok) {
       selectedVision = pickVisionCandidate(freeCandidates, catalog.map);
     }
   }
 
   validateModelId(selectedPrimary, "primary model");
-  if (selectedVision) validateModelId(selectedVision, "vision model");
+  if (syncVision && selectedVision) validateModelId(selectedVision, "vision model");
 
   if (!fs.existsSync(args.config)) {
     console.error(`Config file not found: ${args.config}`);
@@ -440,24 +454,35 @@ async function main() {
   const sectionKey = config.agents ? "agents" : config.agent ? "agent" : "agents";
   const spans = findAgentModelSpans(raw, sectionKey);
 
-  if (!selectedVision) {
-    const existingVision = config[sectionKey]?.["vision-dsl"]?.model;
-    if (existingVision) {
-      selectedVision = existingVision;
-      if (!catalog.ok && !catalog.skipped) {
-        console.warn(`[warn] Catalog lookup failed (${catalog.error}); keeping current vision-dsl model: ${selectedVision}`);
+  if (syncVision) {
+    if (!selectedVision) {
+      const existingVision = config[sectionKey]?.["vision-dsl"]?.model;
+      if (existingVision) {
+        selectedVision = existingVision;
+        if (!catalog.ok && !catalog.skipped) {
+          console.warn(`[warn] Catalog lookup failed (${catalog.error}); keeping current vision-dsl model: ${selectedVision}`);
+        } else {
+          console.warn(`[warn] No verified cloud vision free model found; keeping current vision-dsl model: ${selectedVision}`);
+        }
       } else {
-        console.warn(`[warn] No verified cloud vision free model found; keeping current vision-dsl model: ${selectedVision}`);
+        selectedVision = LOCAL_VISION_FALLBACK;
+        console.warn(`[warn] No verified cloud vision free model found; falling back to ${LOCAL_VISION_FALLBACK}`);
       }
-    } else {
-      selectedVision = LOCAL_VISION_FALLBACK;
-      console.warn(`[warn] No verified cloud vision free model found; falling back to ${LOCAL_VISION_FALLBACK}`);
+    } else if (catalog.ok && !args.visionModel && catalog.map.get(selectedVision)?.supportsImage === false) {
+      console.error(`[error] Selected vision model ${selectedVision} is marked text-only in OpenCode catalog.`);
+      process.exit(1);
+    } else if (catalog.ok && args.visionModel && catalog.map.get(args.visionModel)?.supportsImage === false) {
+      console.warn(`[warn] Explicitly requested --vision-model ${args.visionModel} is marked text-only in OpenCode catalog.`);
     }
-  } else if (catalog.ok && !args.visionModel && catalog.map.get(selectedVision)?.supportsImage === false) {
-    console.error(`[error] Selected vision model ${selectedVision} is marked text-only in OpenCode catalog.`);
-    process.exit(1);
-  } else if (catalog.ok && args.visionModel && catalog.map.get(args.visionModel)?.supportsImage === false) {
-    console.warn(`[warn] Explicitly requested --vision-model ${args.visionModel} is marked text-only in OpenCode catalog.`);
+  }
+
+  for (const role of LOCAL_ROLES) {
+    const model = config[sectionKey]?.[role]?.model;
+    if (model && model !== LOCAL_MODEL) {
+      console.warn(
+        `[warn] ${sectionKey}.${role}.model is "${model}"; local-first roles should use "${LOCAL_MODEL}".`,
+      );
+    }
   }
 
   const planned = [
@@ -484,9 +509,14 @@ async function main() {
 
   if (args.dryRun) {
     console.log(`[dry-run] Selected primary free model (DYNAMIC_FREE_PRIMARY): ${selectedPrimary}`);
-    const vCap = catalog.map.get(selectedVision);
-    const vTag = vCap ? (vCap.supportsImage ? "vision verified" : "text-only") : "unverified";
-    console.log(`[dry-run] Selected vision model (DYNAMIC_FREE_VISION): ${selectedVision} (${vTag})`);
+    if (syncVision) {
+      const vCap = catalog.map.get(selectedVision);
+      const vTag = vCap ? (vCap.supportsImage ? "vision verified" : "text-only") : "unverified";
+      console.log(`[dry-run] Selected vision model (DYNAMIC_FREE_VISION): ${selectedVision} (${vTag})`);
+    } else {
+      console.log("[dry-run] DYNAMIC_FREE_VISION: reserved (no cloud vision roles)");
+    }
+    console.log(`[dry-run] Local-first roles: ${LOCAL_ROLES.join(", ")} -> ${LOCAL_MODEL}`);
     console.log(`[dry-run] Target file: ${args.config}`);
     if (missingRoles.length > 0) {
       console.log(`[dry-run] Roles not defined in config (skipped): ${missingRoles.join(", ")}`);
@@ -505,7 +535,8 @@ async function main() {
   fs.copyFileSync(args.config, backupPath);
 
   if (changes.length === 0) {
-    console.log(`Already up to date (primary: ${selectedPrimary}, vision: ${selectedVision}). Backup saved to ${backupPath}.`);
+    const visionSummary = syncVision ? `, vision: ${selectedVision}` : "";
+    console.log(`Already up to date (primary: ${selectedPrimary}${visionSummary}). Backup saved to ${backupPath}.`);
     return;
   }
 
@@ -522,7 +553,11 @@ async function main() {
 
   console.log(`Updated ${args.config} (comments preserved)`);
   console.log(`  primary (DYNAMIC_FREE_PRIMARY): ${selectedPrimary}`);
-  console.log(`  vision  (DYNAMIC_FREE_VISION) : ${selectedVision}`);
+  if (syncVision) {
+    console.log(`  vision  (DYNAMIC_FREE_VISION) : ${selectedVision}`);
+  } else {
+    console.log("  vision  (DYNAMIC_FREE_VISION) : reserved (no cloud vision roles)");
+  }
   console.log(`Backup created: ${backupPath}`);
   for (const c of changes) {
     console.log(`  - ${sectionKey}.${c.role}.model: ${c.from} -> ${c.to}`);
