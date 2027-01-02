@@ -23,7 +23,7 @@ Caregram は、[Caregram DSL](dsl.md) からジェノグラムを作成するブ
 
 ## 2. 表示と出力
 
-- ファイル保存では、現在の図の共有 URL（`#v1:...`）へのリンクと SVG 画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram-<case_id>.mht`、`meta.case_id` 未設定時は `caregram.mht`）を生成します。ファイル名に使用できない文字や空白は `-` に置換されます。HTML パートは `quoted-printable`、SVG パートは `image/svg+xml`（`base64`）として格納し、ブラウザー内のみで生成します。
+- ファイル保存では、現在の図の共有 URL（`#v1:...`）へのリンクと SVG 画像を `multipart/related`（RFC 2557）形式でまとめた単一ファイル（`caregram-<case_id>.mht`、`meta.case_id` 未設定時は `caregram.mht`）を生成します。ファイル名に使用できない文字や空白は `-` に置換されます。HTML パートは `quoted-printable` で格納し、SVG は別パートとして内部参照するのではなく、`data:image/svg+xml;base64,...` の data URI として `img` タグに埋め込みます（画像を別タブで開いた際にも画像として表示できるようにするため）。ブラウザー内のみで生成します。
 - SVG 保存では現在の描画結果を SVG 形式で保存します。ジェノグラムとエコマップの両方を含みます。
 - PNG 保存では白背景の PNG を 2 倍の解像度で生成します。
 - `?view=only` を URL に付けると、DSL エディターを隠して図のみを表示できます。

@@ -8,8 +8,6 @@ export interface CaregramMhtOptions {
 const MIME_LINE_LENGTH = 76;
 const HTML_FILENAME = "caregram.html";
 const ALT_HTML_FILENAME = "caregram-archive.html";
-const SVG_FILENAME = "caregram.svg";
-const SVG_CONTENT_ID = "caregram.svg";
 const FROM_SPACE_BYTES = [0x46, 0x72, 0x6f, 0x6d, 0x20] as const;
 
 export function buildMhtFilename(caseId?: string | null): string {
@@ -82,13 +80,17 @@ export function encodeQuotedPrintable(text: string): string {
   return encodedLines.join("\r\n");
 }
 
-export function encodeBase64Mime(text: string): string {
+function encodeBase64(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i]);
   }
-  const b64 = btoa(binary);
+  return btoa(binary);
+}
+
+export function encodeBase64Mime(text: string): string {
+  const b64 = encodeBase64(text);
   const lines: string[] = [];
   for (let i = 0; i < b64.length; i += MIME_LINE_LENGTH) {
     lines.push(b64.slice(i, i + MIME_LINE_LENGTH));
@@ -106,7 +108,6 @@ function ensureXmlDeclaration(svg: string): string {
 
 function resolveArchiveUrls(shareUrl: string): {
   htmlLocation: string;
-  svgLocation: string;
 } {
   let parsed: URL;
   try {
@@ -128,9 +129,8 @@ function resolveArchiveUrls(shareUrl: string): {
   if (htmlLocation === shareWithoutHash) {
     htmlLocation = new URL(ALT_HTML_FILENAME, baseDirUrl).toString();
   }
-  const svgLocation = new URL(SVG_FILENAME, baseDirUrl).toString();
 
-  return { htmlLocation, svgLocation };
+  return { htmlLocation };
 }
 
 function createBoundary(): string {
@@ -141,9 +141,9 @@ function createBoundary(): string {
   return `----CaregramBoundary-${raw}----`;
 }
 
-function buildMhtHtml(shareUrl: string, svgLocation: string): string {
+function buildMhtHtml(shareUrl: string, svgDataUri: string): string {
   const safeShareUrl = escHtml(shareUrl);
-  const safeSvgLocation = escHtml(svgLocation);
+  const safeSvgDataUri = escHtml(svgDataUri);
 
   return [
     "<!doctype html>",
@@ -175,7 +175,7 @@ function buildMhtHtml(shareUrl: string, svgLocation: string): string {
     `<a class="share-link" href="${safeShareUrl}" target="_blank" rel="noopener noreferrer">共有URLを開く</a>`,
     "</header>",
     '<main class="diagram">',
-    `<img src="${safeSvgLocation}" alt="Caregram ジェノグラム・エコマップ" />`,
+    `<img src="${safeSvgDataUri}" alt="Caregram ジェノグラム・エコマップ" />`,
     "</main>",
     "</body>",
     "</html>",
@@ -188,15 +188,15 @@ export function buildCaregramMht(options: CaregramMhtOptions): string {
     throw new Error("SVG データが空です");
   }
 
-  const { htmlLocation, svgLocation } = resolveArchiveUrls(shareUrl);
+  const { htmlLocation } = resolveArchiveUrls(shareUrl);
   const boundary = options.boundary ?? createBoundary();
-  const html = buildMhtHtml(shareUrl, svgLocation);
   const svgXml = ensureXmlDeclaration(svg);
+  const svgDataUri = `data:image/svg+xml;base64,${encodeBase64(svgXml)}`;
+  const html = buildMhtHtml(shareUrl, svgDataUri);
 
   const encodedHtml = encodeQuotedPrintable(html);
-  const encodedSvg = encodeBase64Mime(svgXml);
 
-  if (encodedHtml.includes(boundary) || encodedSvg.includes(boundary)) {
+  if (encodedHtml.includes(boundary)) {
     throw new Error("MHT バウンダリが本文と衝突しました");
   }
 
@@ -216,13 +216,6 @@ export function buildCaregramMht(options: CaregramMhtOptions): string {
     `Content-Location: ${htmlLocation}`,
     "",
     encodedHtml,
-    `--${boundary}`,
-    'Content-Type: image/svg+xml; charset="utf-8"',
-    "Content-Transfer-Encoding: base64",
-    `Content-ID: <${SVG_CONTENT_ID}>`,
-    `Content-Location: ${svgLocation}`,
-    "",
-    encodedSvg,
     `--${boundary}--`,
     "",
   ].join("\r\n");
