@@ -32,7 +32,7 @@ function decodeBase64Mime(encoded: string): string {
 }
 
 function extractSvgDataUri(html: string): string {
-  const match = html.match(/<img src="(data:image\/svg\+xml;base64,[^"]+)"/);
+  const match = html.match(/<img[^>]*\bsrc="(data:image\/svg\+xml;base64,[^"]+)"/);
   assert.ok(match, "img タグに SVG の data URI が埋め込まれていること");
   return match[1];
 }
@@ -91,6 +91,7 @@ test("buildCaregramMht creates a valid multipart/related MHT containing share UR
   const mht = buildCaregramMht({
     svg,
     shareUrl,
+    imageType: "svg",
     date: fixedDate,
     boundary: "----CaregramBoundary-test----",
   });
@@ -128,6 +129,41 @@ test("buildCaregramMht creates a valid multipart/related MHT containing share UR
   const decodedSvg = decodeSvgDataUri(svgDataUri);
   assert.ok(decodedSvg.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<svg '));
   assert.equal(decodedSvg, `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`);
+  assert.ok(
+    decodedHtml.includes('<div class="image-title">画像<span class="image-type">SVG</span></div>'),
+    "画像の見出し行に画像タイプ（SVG）が表示されていること",
+  );
+  assert.ok(!decodedHtml.includes("<script"), "MHT 内にスクリプトを含めないこと");
+});
+
+test("buildCaregramMht embeds PNG data URI and image type heading when imageType is png (default)", async () => {
+  const { ast } = parseCaregram(SAMPLE_DSL);
+  const svg = renderCaregramSVG(ast);
+  const hash = await encodeCaregram(SAMPLE_DSL);
+  const shareUrl = `https://jp-one.github.io/caregram/#${hash}`;
+  const pngDataUri = "data:image/png;base64,iVBORw0KGgo=";
+  const boundary = "----CaregramBoundary-png----";
+
+  const mht = buildCaregramMht({
+    svg,
+    shareUrl,
+    pngDataUri,
+    boundary,
+  });
+  const htmlPart = mht
+    .split(`--${boundary}\r\n`)[1]
+    .replace(new RegExp(`\r\n--${boundary}--\r\n$`), "");
+  const decodedHtml = decodeQuotedPrintable(htmlPart.split("\r\n\r\n")[1]);
+
+  assert.ok(decodedHtml.includes('<div class="image-title">画像<span class="image-type">PNG</span></div>'));
+  assert.ok(decodedHtml.includes(`<img src="${pngDataUri}"`));
+  assert.ok(!decodedHtml.includes("image/svg+xml"), "PNG 指定時は SVG を埋め込まないこと");
+  assert.ok(!decodedHtml.includes("<script"), "MHT 内にスクリプトを含めないこと");
+
+  assert.throws(
+    () => buildCaregramMht({ svg, shareUrl }),
+    /PNG 画像の data URI が指定されていません/,
+  );
 });
 
 test("buildCaregramMht handles edge cases and validates inputs", () => {
@@ -135,6 +171,7 @@ test("buildCaregramMht handles edge cases and validates inputs", () => {
   const mht = buildCaregramMht({
     svg: xmlSvg,
     shareUrl: "https://example.com/caregram/caregram.html#v1:abc",
+    imageType: "svg",
     boundary: "----CaregramBoundary-alt----",
   });
   assert.ok(
@@ -149,8 +186,12 @@ test("buildCaregramMht handles edge cases and validates inputs", () => {
   assert.equal(decodedSvg, xmlSvg, "既存の XML 宣言を重複付与しないこと");
 
   assert.throws(() => buildCaregramMht({ svg: "", shareUrl: "https://example.com/#v1:abc" }));
-  assert.throws(() => buildCaregramMht({ svg: "<svg></svg>", shareUrl: "not-a-url" }));
-  assert.throws(() => buildCaregramMht({ svg: "<svg></svg>", shareUrl: "javascript:alert(1)" }));
+  assert.throws(() =>
+    buildCaregramMht({ svg: "<svg></svg>", shareUrl: "not-a-url", imageType: "svg" }),
+  );
+  assert.throws(() =>
+    buildCaregramMht({ svg: "<svg></svg>", shareUrl: "javascript:alert(1)", imageType: "svg" }),
+  );
 });
 
 test("buildCaregramMht output parses cleanly with Python email MIME parser", async () => {
@@ -158,7 +199,7 @@ test("buildCaregramMht output parses cleanly with Python email MIME parser", asy
   const svg = renderCaregramSVG(ast);
   const hash = await encodeCaregram(SAMPLE_DSL);
   const shareUrl = `https://jp-one.github.io/caregram/#${hash}`;
-  const mht = buildCaregramMht({ svg, shareUrl });
+  const mht = buildCaregramMht({ svg, shareUrl, imageType: "svg" });
 
   const pythonScript = [
     "import email, json, sys",
@@ -215,6 +256,7 @@ test("buildCaregramMht output parses cleanly with Python email MIME parser", asy
   assert.equal(parsed.parts[0].charset, "utf-8");
   assert.deepEqual(parsed.parts[0].defects, []);
   assert.ok(parsed.parts[0].payload.includes(`href="${shareUrl}"`));
+  assert.ok(!parsed.parts[0].payload.includes("<script"), "MHT 内にスクリプトを含めないこと");
   const svgDataUri = extractSvgDataUri(parsed.parts[0].payload);
   assert.equal(decodeSvgDataUri(svgDataUri), `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`);
 });

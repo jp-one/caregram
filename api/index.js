@@ -816,6 +816,7 @@ var LAYOUT_DIRECTIONS = [
   "right"
 ];
 var GRID_SIZES = ["narrow", "wide"];
+var IMAGE_TYPES = ["png", "svg"];
 var RELATION_TYPES = [
   "married",
   "divorced",
@@ -916,6 +917,7 @@ function parseCaregram(input) {
     meta: parsedMeta.meta,
     showMeta: parsedMeta.showMeta,
     gridSize: parsedMeta.gridSize,
+    imageType: parsedMeta.imageType,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -933,6 +935,7 @@ function parseCaregram(input) {
     meta: sections.meta,
     showMeta: sections.showMeta,
     gridSize: sections.gridSize,
+    imageType: sections.imageType,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -945,10 +948,11 @@ function parseMeta(v, value) {
   const meta = {};
   let showMeta = true;
   let gridSize = "narrow";
-  if (value === void 0) return { meta, showMeta, gridSize };
+  let imageType = "png";
+  if (value === void 0) return { meta, showMeta, gridSize, imageType };
   if (!isRecord(value)) {
     v.error("meta", "\u30AA\u30D6\u30B8\u30A7\u30AF\u30C8\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
-    return { meta, showMeta, gridSize };
+    return { meta, showMeta, gridSize, imageType };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
@@ -971,13 +975,25 @@ function parseMeta(v, value) {
       }
       continue;
     }
+    if (key === "image") {
+      if (typeof item === "string" && IMAGE_TYPES.includes(item)) {
+        imageType = item;
+        meta[key] = item;
+      } else {
+        v.error(
+          "meta.image",
+          `${quoteList(IMAGE_TYPES)} \u306E\u3044\u305A\u308C\u304B\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044`
+        );
+      }
+      continue;
+    }
     if (typeof item !== "string") {
       v.error(`meta.${key}`, "\u6587\u5B57\u5217\u3067\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044");
       continue;
     }
     meta[key] = item;
   }
-  return { meta, showMeta, gridSize };
+  return { meta, showMeta, gridSize, imageType };
 }
 function parsePersons(v, value) {
   const persons = {};

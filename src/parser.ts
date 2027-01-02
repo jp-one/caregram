@@ -9,6 +9,7 @@ import type {
   EcomapIntensity,
   EcomapLine,
   GridSize,
+  ImageType,
   Household,
   HouseholdKind,
   HouseholdStyle,
@@ -86,6 +87,8 @@ const LAYOUT_DIRECTIONS: readonly LayoutDirection[] = [
 ];
 
 const GRID_SIZES: readonly GridSize[] = ["narrow", "wide"];
+
+const IMAGE_TYPES: readonly ImageType[] = ["png", "svg"];
 
 const RELATION_TYPES: readonly RelationType[] = [
   "married",
@@ -177,6 +180,7 @@ interface RawSection {
   meta: Record<string, string>;
   showMeta: boolean;
   gridSize: GridSize;
+  imageType: ImageType;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];
@@ -225,6 +229,7 @@ export function parseCaregram(input: string): ParseResult {
     meta: parsedMeta.meta,
     showMeta: parsedMeta.showMeta,
     gridSize: parsedMeta.gridSize,
+    imageType: parsedMeta.imageType,
     persons: parsePersons(v, raw.persons),
     households: parseHouseholds(v, raw.households),
     relations: parseRelations(v, raw.relations),
@@ -245,6 +250,7 @@ export function parseCaregram(input: string): ParseResult {
     meta: sections.meta,
     showMeta: sections.showMeta,
     gridSize: sections.gridSize,
+    imageType: sections.imageType,
     persons: sections.persons,
     households: sections.households,
     relations: sections.relations,
@@ -258,14 +264,20 @@ export function parseCaregram(input: string): ParseResult {
 function parseMeta(
   v: Validator,
   value: unknown,
-): { meta: Record<string, string>; showMeta: boolean; gridSize: GridSize } {
+): {
+  meta: Record<string, string>;
+  showMeta: boolean;
+  gridSize: GridSize;
+  imageType: ImageType;
+} {
   const meta: Record<string, string> = {};
   let showMeta = true;
   let gridSize: GridSize = "narrow";
-  if (value === undefined) return { meta, showMeta, gridSize };
+  let imageType: ImageType = "png";
+  if (value === undefined) return { meta, showMeta, gridSize, imageType };
   if (!isRecord(value)) {
     v.error("meta", "オブジェクトで指定してください");
-    return { meta, showMeta, gridSize };
+    return { meta, showMeta, gridSize, imageType };
   }
   for (const [key, item] of Object.entries(value)) {
     if (key === "show") {
@@ -288,13 +300,28 @@ function parseMeta(
       }
       continue;
     }
+    if (key === "image") {
+      if (
+        typeof item === "string" &&
+        IMAGE_TYPES.includes(item as ImageType)
+      ) {
+        imageType = item as ImageType;
+        meta[key] = item;
+      } else {
+        v.error(
+          "meta.image",
+          `${quoteList(IMAGE_TYPES)} のいずれかを指定してください`,
+        );
+      }
+      continue;
+    }
     if (typeof item !== "string") {
       v.error(`meta.${key}`, "文字列で指定してください");
       continue;
     }
     meta[key] = item;
   }
-  return { meta, showMeta, gridSize };
+  return { meta, showMeta, gridSize, imageType };
 }
 
 function parsePersons(

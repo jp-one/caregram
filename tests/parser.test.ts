@@ -1480,6 +1480,46 @@ persons:
   );
 });
 
+test("DSL の meta.image で画像タイプを指定でき、既定は png", () => {
+  const defaultAst = parseCaregram(`
+persons:
+  p1: { sex: F }
+`).ast;
+  const pngAst = parseCaregram(`
+meta:
+  image: png
+persons:
+  p1: { sex: F }
+`).ast;
+  const svgAst = parseCaregram(`
+meta:
+  image: svg
+persons:
+  p1: { sex: F }
+`).ast;
+
+  assert.equal(defaultAst.imageType, "png");
+  assert.equal(pngAst.imageType, "png");
+  assert.equal(svgAst.imageType, "svg");
+  assert.equal(svgAst.meta.image, "svg");
+
+  const errors = getErrors(`
+meta:
+  image: jpeg
+persons:
+  p1: { sex: F }
+`);
+  assert.ok(errors.some((e) => e.startsWith("meta.image:")));
+
+  const typeErrors = getErrors(`
+meta:
+  image: 1
+persons:
+  p1: { sex: F }
+`);
+  assert.ok(typeErrors.some((e) => e.startsWith("meta.image:")));
+});
+
 test("共有 URL の #v1: 形式で圧縮・復元できる", async () => {
   const hash = await encodeCaregram(SAMPLE_DSL);
   assert.ok(hash.startsWith("v1:"));

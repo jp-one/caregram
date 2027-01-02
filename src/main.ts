@@ -4,6 +4,7 @@ import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
 import { renderCaregramSVG } from "./renderer";
 import { SAMPLE_DSL } from "./sample";
+import type { ImageType } from "./types";
 import {
   clearLocalState,
   loadLocalState,
@@ -17,9 +18,10 @@ const svgContainer = document.getElementById("svg-container") as HTMLDivElement;
 const statusBar = document.getElementById("status-bar") as HTMLDivElement;
 const workspace = document.getElementById("workspace") as HTMLElement;
 const paneResizer = document.getElementById("pane-resizer") as HTMLDivElement;
+const previewHeadingLabel = document.getElementById(
+  "preview-heading-label",
+) as HTMLSpanElement;
 const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
-const btnExportSvg = document.getElementById("btn-export-svg") as HTMLButtonElement;
-const btnExportPng = document.getElementById("btn-export-png") as HTMLButtonElement;
 const btnReset = document.getElementById("btn-reset") as HTMLButtonElement;
 const params = new URLSearchParams(window.location.search);
 const isViewOnly = params.get("view") === "only";
@@ -30,11 +32,14 @@ const MIN_EDITOR_PX_VERTICAL = 160;
 const RESIZER_SIZE_PX = 6;
 const SPLIT_KEY_STEP = 2;
 const SPLIT_KEY_LARGE_STEP = 10;
+const PNG_IMAGE_SCALE = 1;
 const stackedMediaQuery = window.matchMedia("(max-width: 820px)");
 
 let currentSvg = "";
 let currentDsl = "";
 let currentCaseId: string | undefined;
+let currentImageType: ImageType = "png";
+let previewRenderToken = 0;
 let editorSizePercent = DEFAULT_EDITOR_SIZE;
 let activeResizePointerId: number | null = null;
 let resizeStartPercent: number | null = null;
@@ -55,7 +60,8 @@ function render(options?: { persist?: boolean }): void {
     currentSvg = renderCaregramSVG(ast);
     currentDsl = input.value;
     currentCaseId = ast.meta.case_id;
-    svgContainer.innerHTML = currentSvg;
+    currentImageType = ast.imageType;
+    renderPreview(currentImageType);
     if (persist && !isViewOnly) {
       void saveStoredDsl(currentDsl);
     }
@@ -81,7 +87,36 @@ function render(options?: { persist?: boolean }): void {
   }
 }
 
-async function svgToPng(svg: string): Promise<string> {
+function renderPreview(imageType: ImageType): void {
+  const token = ++previewRenderToken;
+  previewHeadingLabel.textContent =
+    imageType === "png" ? "Preview (PNG)" : "Preview (SVG)";
+  if (imageType === "svg") {
+    svgContainer.innerHTML = currentSvg;
+    return;
+  }
+  svgContainer.innerHTML = currentSvg;
+  void svgToPng(currentSvg)
+    .then((png) => {
+      if (token !== previewRenderToken) return;
+      const img = document.createElement("img");
+      img.src = png;
+      img.alt = "Caregram ジェノグラム・エコマップ";
+      svgContainer.replaceChildren(img);
+    })
+    .catch((err: unknown) => {
+      if (token !== previewRenderToken) return;
+      setStatus(
+        `PNG プレビュー生成エラー: ${err instanceof Error ? err.message : String(err)}`,
+        "error",
+      );
+    });
+}
+
+async function renderSvgToCanvas(
+  svg: string,
+  scale: number,
+): Promise<HTMLCanvasElement> {
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
   try {
     const img = new Image();
@@ -92,22 +127,25 @@ async function svgToPng(svg: string): Promise<string> {
     });
     await loaded;
 
-    const scale = 2;
     const canvas = document.createElement("canvas");
-    canvas.width = img.width * scale;
-    canvas.height = img.height * scale;
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       throw new Error("PNG 生成用の Canvas を作成できませんでした");
     }
-    ctx.scale(scale, scale);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, img.width, img.height);
-    ctx.drawImage(img, 0, 0);
-    return canvas.toDataURL("image/png");
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+async function svgToPng(svg: string): Promise<string> {
+  const canvas = await renderSvgToCanvas(svg, PNG_IMAGE_SCALE);
+  return canvas.toDataURL("image/png");
 }
 
 async function loadInitialContent(): Promise<void> {
@@ -168,33 +206,18 @@ function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-btnExportSvg.addEventListener("click", () => {
-  if (!currentSvg) return;
-  downloadBlob(new Blob([currentSvg], { type: "image/svg+xml;charset=utf-8" }), "caregram.svg");
-});
-
-btnExportPng.addEventListener("click", () => {
-  if (!currentSvg) return;
-  void svgToPng(currentSvg)
-    .then((png) => {
-      const a = document.createElement("a");
-      a.href = png;
-      a.download = "caregram.png";
-      a.click();
-    })
-    .catch((err: unknown) => {
-      setStatus(`PNG 生成エラー: ${err instanceof Error ? err.message : String(err)}`, "error");
-    });
-});
-
 btnExportMht.addEventListener("click", async () => {
   if (!currentSvg) return;
   try {
     const hash = await encodeCaregram(currentDsl);
     const shareUrl = buildStaticShareUrl(hash);
+    const pngDataUri =
+      currentImageType === "png" ? await svgToPng(currentSvg) : undefined;
     const mht = buildCaregramMht({
       svg: currentSvg,
       shareUrl,
+      imageType: currentImageType,
+      pngDataUri,
     });
     const filename = buildMhtFilename(currentCaseId);
     downloadBlob(new Blob([mht], { type: "multipart/related;charset=utf-8" }), filename);
