@@ -28,6 +28,7 @@
 - **代替 Ollama 候補（`tuner` 調整時のみ検討）**:
   - 速度優先（軽量探索）: `ollama/qwen2.5:3b`（約 1.9GB / `tools` 対応、画像非対応）
   - ローカル画像対応バランス: `ollama/qwen3.5:9b`（約 6.6GB / 既定）、`ollama/gemma4:e4b`（約 6.6GB / `vision,tools,audio`）、`ollama/gemma4:12b`（約 8.0GB / `vision,tools,audio`）
+  - 画像抽出専用（軽量〜中量・`explore` / `worker-fast` には割り当てない）: `ollama/granite3.2-vision:2b`（約 2.4GB / `vision,tools` 対応）、`ollama/minicpm-v:8b`（約 5.5GB / `vision` のみ）、`ollama/qwen2.5vl:7b`（約 6.0GB / `vision` のみ）。いずれも画像→DSL 抽出精度は未検証のため、採用時は `docs/genogram-examples/images/ex-001.png` で `vision-dsl` による検証を行う
   - 実装精度優先（テキストのみ）: `ollama/qwen2.5-coder:14b`（約 9.0GB / `tools` 対応）
 
 ### 画像→Caregram DSL の実測メモ（2027-01-02 時点）
