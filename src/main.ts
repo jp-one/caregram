@@ -1,5 +1,7 @@
 import "./style.css";
+import { mountAiDslContext } from "./ai-context";
 import { NON_ANONYMIZED_WARNING } from "./anonymization";
+import { selectDslCandidate } from "./clipboard-dsl";
 import { decodeCaregram, encodeCaregram } from "./encode";
 import { buildCaregramMht, buildMhtFilename } from "./mht";
 import { CaregramParseError, parseCaregram } from "./parser";
@@ -27,6 +29,7 @@ const previewHeadingLabel = document.getElementById(
 ) as HTMLSpanElement;
 const btnExportMht = document.getElementById("btn-export-mht") as HTMLButtonElement;
 const btnReset = document.getElementById("btn-reset") as HTMLButtonElement;
+const btnPasteDsl = document.getElementById("btn-paste-dsl") as HTMLButtonElement;
 const params = new URLSearchParams(window.location.search);
 const isViewOnly = params.get("view") === "only";
 
@@ -58,7 +61,7 @@ function setStatus(message: string, kind?: "error" | "warn"): void {
   statusBar.classList.toggle("warn", kind === "warn");
 }
 
-function render(options?: { persist?: boolean }): void {
+function render(options?: { persist?: boolean; statusPrefix?: string }): void {
   const persist = options?.persist ?? true;
   try {
     const { ast, warnings } = parseCaregram(input.value);
@@ -74,6 +77,9 @@ function render(options?: { persist?: boolean }): void {
     }
     const count = Object.keys(ast.persons).length;
     let message = `描画完了: ${count}名 / 世帯 ${ast.households.length} / 関係 ${ast.relations.length} / エコマップ ${ast.ecomaps.length}`;
+    if (options?.statusPrefix) {
+      message = `${options.statusPrefix} / ${message}`;
+    }
     if (warnings.length > 0) {
       message += ` / 警告 ${warnings.length}件: ${warnings[0]}${warnings.length > 1 ? " ほか" : ""}`;
     }
@@ -102,7 +108,7 @@ function updateAnonymizationWarning(anonymized: boolean): void {
 function renderPreview(imageType: ImageType): void {
   const token = ++previewRenderToken;
   previewHeadingLabel.textContent =
-    imageType === "png" ? "Preview (PNG)" : "Preview (SVG)";
+    imageType === "png" ? "プレビュー（PNG）" : "プレビュー（SVG）";
   if (imageType === "svg") {
     svgContainer.innerHTML = currentSvg;
     return;
@@ -250,7 +256,7 @@ btnExportMht.addEventListener("click", async () => {
 
 btnReset.addEventListener("click", async () => {
   if (isViewOnly) return;
-  if (!window.confirm("保存されているDSLと区切り位置を初期状態に戻しますか？")) {
+  if (!window.confirm("保存されている記述内容と区切り位置を初期状態に戻しますか？")) {
     return;
   }
   window.clearTimeout(timer);
@@ -264,10 +270,65 @@ btnReset.addEventListener("click", async () => {
   input.value = SAMPLE_DSL;
   render({ persist: false });
   if (cleared) {
-    setStatus("DSLと区切り位置を初期化しました");
+    setStatus("記述内容と区切り位置を初期化しました");
   } else {
     setStatus("表示を初期化しました（ローカルデータベースの削除に失敗しました）", "warn");
   }
+});
+
+function focusEditorForManualPaste(): void {
+  input.focus();
+  input.select();
+  setStatus(
+    "クリップボードを読み取れません。入力欄を全選択しました。Ctrl+V（⌘V）で貼り付けてください。",
+    "warn",
+  );
+}
+
+async function pasteDslFromClipboard(): Promise<void> {
+  if (isViewOnly) return;
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+    focusEditorForManualPaste();
+    return;
+  }
+  let clipboardText: string;
+  try {
+    clipboardText = await navigator.clipboard.readText();
+  } catch {
+    focusEditorForManualPaste();
+    return;
+  }
+  const selection = selectDslCandidate(clipboardText);
+  if (!selection.candidate) {
+    const errors =
+      selection.errors.length > 0
+        ? selection.errors
+        : ["貼り付けできる記述がありません"];
+    setStatus(`貼り付けエラー: ${errors[0]}`, "error");
+    statusBar.title = errors.join("\n");
+    return;
+  }
+  const { text, source } = selection.candidate;
+  const lineCount = text.split("\n").length;
+  const sourceLabel =
+    source === "code_block" ? "コードブロックの記述" : "クリップボードの記述";
+  if (
+    !window.confirm(
+      `${sourceLabel}（${lineCount}行）で現在の記述をすべて置き換えますか？`,
+    )
+  ) {
+    return;
+  }
+  window.clearTimeout(timer);
+  hasUserEditedDsl = true;
+  input.value = text;
+  render({
+    statusPrefix: `クリップボードから記述を貼り付けました（${lineCount}行）`,
+  });
+}
+
+btnPasteDsl.addEventListener("click", () => {
+  void pasteDslFromClipboard();
 });
 
 function getEditorPercentBounds(): { minPercent: number; maxPercent: number } {
@@ -392,4 +453,5 @@ paneResizer.addEventListener("keydown", (event) => {
 window.addEventListener("resize", updateResizerOrientation);
 updateResizerOrientation();
 
+mountAiDslContext();
 loadInitialContent();

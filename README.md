@@ -1,6 +1,6 @@
 # Caregram
 
-Privacy-first genogram DSL & static SVG renderer for care management.
+Privacy-first genogram in Caregram 記述言語 & static SVG renderer for care management.
 
 ## 公開サイト
 - [Caregram アプリ](https://jp-one.github.io/caregram/)
@@ -10,18 +10,21 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - **完全静的（GitHub Pages対応）**: サーバー送信なし。ブラウザ内のみでパース・SVG描画を行います。
 - **YAML / JSON 入力**: 標準 YAML 1.2 を主形式、JSON を副形式として、ジェノグラムとエコマップを1枚の図に描画します。`render.image` で `png`（等倍）/ `svg` を指定できます。`meta.anonymized` が `false` の場合は未匿名化の警告を表示します。
 - **URLハッシュ共有**: `CompressionStream('deflate-raw')` + base64url で `#v1:...` に圧縮・埋め込み。
-- **共有API（Vercel Functions）**: `/api?d=v1:...&format=dsl|svg|png` で DSL / SVG / PNG を返却。
+- **共有API（Vercel Functions）**: `/api?d=v1:...&format=dsl|svg|png` で記述言語 / SVG / PNG を返却。
 - **Viewerモード**: `?view=only#v1:...` でエディタを隠して図のみ表示。
 - **帳票向け出力**: `render.image`（`png` 等倍 / `svg`、既定 `png`）に従ったプレビュー、MHT（共有URLリンク＋画像埋め込み）に対応。未匿名化時は保存前と MHT 内に警告を表示。
+- **AI 相談向けコンテキスト**: Chrome の「Gemini に相談」がページ内容として読めるよう、AI 向けの記述言語仕様を画面に見えない形でページ内に埋め込みます。同じ内容は [AI向け記述言語ガイド](docs/ai-dsl-guide.md) にも掲載しています。
+- **クリップボードから全文貼り付け**: 記述言語の見出し右端のアイコンで、AI が生成した記述内容をクリップボードから検証して全文置換できます。
 
 ## 使い方
-1. エディターのサンプルを参考に Caregram DSL（YAML / JSON）を入力すると、プレビューが自動更新されます。
-2. 描画に成功した DSL とエディター／プレビューの区切り位置はブラウザ内のローカルデータベース（IndexedDB）に自動保存され、リロード後も前回の状態を表示します。
-3. **リセット**で保存済みの DSL と区切り位置を初期状態に戻せます。
+1. エディターのサンプルを参考に Caregram 記述言語（YAML / JSON）を入力すると、プレビューが自動更新されます。
+2. 描画に成功した記述言語とエディター／プレビューの区切り位置はブラウザ内のローカルデータベース（IndexedDB）に自動保存され、リロード後も前回の状態を表示します。
+3. **リセット**で保存済みの記述言語と区切り位置を初期状態に戻せます。
 4. **ファイル保存**では、共有URLへのリンクと `render.image` に従った画像を含む単一 MHT ファイルを保存できます。
+5. Chrome の「Gemini に相談」でケースを相談して記述言語を提案してもらい、生成されたコードブロックをコピーして記述言語の見出し右端の貼り付けアイコンを押すと、全文を置き換えられます。AI 向けの仕様と出力ルールはページ内の非表示コンテキストとして渡されます。ページを共有すると編集中の記述言語も Google に送られるため、相談前に個人情報を匿名化してください。
 
 ## 仕様書
-- [Caregram DSL 仕様](docs/dsl.md)
+- [Caregram 記述言語仕様](docs/dsl.md)
 - [Caregram ツール仕様](docs/tools.md)
 - Dev Container 外では MkDocs Material を `python -m pip install mkdocs-material` でインストールし、`mkdocs serve` でローカル閲覧できます
 - GitHub Pages ではアプリと同じサイトの `/docs/` で閲覧できます
@@ -72,7 +75,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 - 用途に応じてサブエージェントへ委譲します。いずれもローカル Ollama を既定にします。
   - `explore`（Ollama）: 3ファイル以上の検索・構造把握（読み取り専用）
   - `worker-fast`（Ollama）: 単体テスト雛形・コメント・Markdown 整形・局所修正
-  - `vision-dsl`（Ollama・画像対応）: 公開・匿名化済み PNG サンプル画像からの Caregram DSL（YAML v1）下書き抽出
+  - `vision-dsl`（Ollama・画像対応）: 公開・匿名化済み PNG サンプル画像からの Caregram 記述言語（YAML v1）下書き抽出
   - `reviewer`（Ollama・任意・確認後のみ実行）: 差分レビュー（`Critical` / `Warn` / `Info`）
   - `usage-analyst`（Ollama）: モデル使用状況の集計 JSON から要約とチューニング候補を作成
 - ローカルモデルで品質不足（テスト失敗の繰り返し、誤修正、出力崩れ、判断不能）が続く場合は、再試行を重ねず `tuner` へ渡す依頼文を提示します。クラウドを使うかローカルを使うかは、その都度 `tuner` が理由付きで提案します。
@@ -92,7 +95,7 @@ Privacy-first genogram DSL & static SVG renderer for care management.
 
 ## ライセンス
 - ソースコードやツール類は [MIT License](LICENSE) の下で利用できます。
-- [Caregram DSL 仕様](docs/dsl.md)と[ツール仕様](docs/tools.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
+- [Caregram 記述言語仕様](docs/dsl.md)と[ツール仕様](docs/tools.md)は [Creative Commons Attribution 4.0 International](docs/LICENSE-CC-BY-4.0)（CC BY 4.0）の下で利用できます。
 
 ## リポジトリ・開発者
 - リポジトリ: https://github.com/jp-one/caregram

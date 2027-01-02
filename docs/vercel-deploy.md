@@ -3,7 +3,7 @@
 この仕様書は [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0)（CC BY 4.0）の下でライセンスされています。
 著作権者: [jp-one](https://github.com/jp-one)。リポジトリ: <https://github.com/jp-one/caregram>
 
-Caregram の共有 API（`api/index.js`）を **API 専用**の Vercel プロジェクト（既定のプロジェクト名: `caregram`）にデプロイし、`https://<プロジェクト名>.vercel.app/api` で DSL・SVG・PNG を URL パラメータにより切り替えるための手順書です。API の仕様については [Caregram ツール](tools.md#32-apivercel-functions-dsl-svg-png) を参照してください。
+Caregram の共有 API（`api/index.js`）を **API 専用**の Vercel プロジェクト（既定のプロジェクト名: `caregram`）にデプロイし、`https://<プロジェクト名>.vercel.app/api` で記述言語・SVG・PNG を URL パラメータにより切り替えるための手順書です。API の仕様については [Caregram ツール](tools.md#32-apivercel-functions-svg-png) を参照してください。
 
 ## 1. 全体構成
 
@@ -14,7 +14,7 @@ Caregram の共有 API（`api/index.js`）を **API 専用**の Vercel プロジ
   - ローカル開発・ビルド時にも環境変数 `VITE_VERCEL_PROJECT_NAME` で差し替えできます（未指定時は `caregram`）。
 - **バンドル済み関数**: API のソースは `api-src/share.ts` で管理し、`npm run build:api`（`esbuild`）で単一の ESM ファイル `api/index.js` にバンドルした状態でコミットします。
   - 理由: `package.json` が `"type": "module"` のため、Vercel の Node.js ESM 実行環境では拡張子なしの相対 import（`../src/parser` など）が `ERR_MODULE_NOT_FOUND` になります。事前バンドルして外部依存をパッケージ（`@resvg/resvg-js`、`yaml`）のみにすることで、実行時のモジュール解決エラーを防ぎます。
-- **ステートレス運用**: DSL は `?d=v1:...` クエリパラメータで渡されるため、データベースや Google Drive の設定は不要です。
+- **ステートレス運用**: 記述言語は `?d=v1:...` クエリパラメータで渡されるため、データベースや Google Drive の設定は不要です。
 
 ## 2. 事前準備（API バンドルの更新）
 
@@ -98,7 +98,7 @@ HTTP `400` と `{"error":"クエリパラメータ d (v1:...) が必要です"}`
 `d=v1:...` を実際の圧縮データに置き換えて確認します。
 
 ```bash
-# DSL（text/plain; charset=utf-8）
+# 記述言語（text/plain; charset=utf-8）
 curl -i "https://caregram.vercel.app/api?d=v1:...&format=dsl"
 
 # SVG（image/svg+xml; charset=utf-8）
@@ -121,7 +121,7 @@ curl -sS -OJ "https://caregram.vercel.app/api?d=v1:...&format=png&download=1"
 
 1. [Caregram アプリ](https://jp-one.github.io/caregram/) を開きます。
 2. 右上の **API共有URL** をクリックします（エンドポイント URL は固定表示されます）。
-3. 返却形式（`SVG` / `PNG` / `DSL`）、PNG 倍率（`1x`〜`4x`）、ダウンロード指定を選んで **URLをコピー** または **新しいタブで開く** を実行します。
+3. 返却形式（`SVG` / `PNG` / `記述言語`）、PNG 倍率（`1x`〜`4x`）、ダウンロード指定を選んで **URLをコピー** または **新しいタブで開く** を実行します。
 
 ## 8. CLI からデプロイする方法（任意）
 
@@ -139,6 +139,6 @@ vercel --prod   # 本番環境にデプロイ
 - **`ERR_MODULE_NOT_FOUND` が出る**: `api/` 配下に拡張子なし import を持つ `.ts` ファイルが残っていないか確認し、`npm run build:api` で再生成した `api/index.js` を push してください。
 - **PNG で日本語が豆腐（□）になる**: `vercel.json` の `functions["api/index.js"].includeFiles` が有効になっているか、ビルドログに `@expo-google-fonts/noto-sans-jp` の `.ttf` ファイルが含まれているか確認してください。
 - **関数サイズが大きくなる**: `vercel.json` では必要な 3 ウェイト（`400Regular` / `600SemiBold` / `700Bold`、合計約 16.5 MB）のみを同梱するよう指定しています。全ウェイトを同梱しないよう注意してください。
-- **URL の長さ**: 長大な DSL は URL 上限に近づくことがあります。`d` の上限は 64 KiB、展開後 DSL の上限は 512 KiB です。
-- **プライバシー**: 共有 URL のクエリパラメータに圧縮済み DSL が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。API は `Cache-Control: private, max-age=3600` と `Referrer-Policy: no-referrer` を返し、共有キャッシュやリファラへの流出を抑えています。
+- **URL の長さ**: 長大な記述言語は URL 上限に近づくことがあります。`d` の上限は 64 KiB、展開後の記述言語の上限は 512 KiB です。
+- **プライバシー**: 共有 URL のクエリパラメータに圧縮済みの記述言語が含まれます。URL を共有する前に個人を特定できる情報を匿名化してください。API は `Cache-Control: private, max-age=3600` と `Referrer-Policy: no-referrer` を返し、共有キャッシュやリファラへの流出を抑えています。
 - **Deployment Protection（認証）**: Vercel のチーム設定で **Deployment Protection** が有効だと、外部の `<img>` タグや `curl` からアクセスした際に認証画面が返ることがあります。公開 API として利用する場合は、Production の保護設定を確認してください。

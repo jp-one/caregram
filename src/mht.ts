@@ -195,7 +195,7 @@ function buildMhtHtml(
     '<header class="header">',
     '<div class="brand">',
     "<strong>Caregram</strong>",
-    '<span class="note">共有URLにはDSLが含まれます。共有前に匿名化してください。</span>',
+    '<span class="note">共有URLには記述内容が含まれます。共有前に匿名化してください。</span>',
     "</div>",
     `<a class="share-link" href="${safeShareUrl}" target="_blank" rel="noopener noreferrer">共有URLを開く</a>`,
     "</header>",

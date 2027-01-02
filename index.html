@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Caregram — Care Genogram DSL &amp; SVG Renderer</title>
+    <title>Caregram — ジェノグラム・エコマップ記述言語・描画ツール</title>
   </head>
   <body>
     <header class="app-header" id="app-header">
       <div class="brand">
         <strong><a class="brand-link" href="https://jp-one.github.io/caregram/">Caregram</a></strong>
-        <span class="subtitle">ケアグラムは、ジェノグラムとエコマップを簡易的に描くためのDSLツールです。</span>
+        <span class="subtitle">ケアグラムは、ジェノグラムとエコマップを簡易的に記述して描くためのツールです。</span>
       </div>
       <div class="actions">
         <button id="btn-export-mht" type="button">ファイル保存</button>
@@ -18,11 +18,27 @@
 
     <main class="workspace" id="workspace">
       <section class="editor-pane" id="editor-pane">
-        <label for="dsl-input" class="pane-label">Caregram DSL</label>
+        <div class="pane-heading">
+          <label for="dsl-input" class="pane-label">Caregram 記述言語</label>
+          <button
+            id="btn-paste-dsl"
+            class="icon-button"
+            type="button"
+            aria-label="クリップボードから記述を貼り付け（全文を置き換え）"
+            title="クリップボードから貼り付け（全文置換）"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M19 2h-4.18C14.4.84 13.3 0 12 0S9.6.84 9.18 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H5V4h2v3h10V4h2v16z"
+              />
+            </svg>
+          </button>
+        </div>
         <textarea id="dsl-input" spellcheck="false"></textarea>
         <div class="editor-footer">
           <button id="btn-reset" class="btn-reset" type="button">リセット</button>
-          <div id="status-bar" class="status-bar">Ready</div>
+          <div id="status-bar" class="status-bar">準備完了</div>
         </div>
       </section>
       <div
@@ -37,7 +53,7 @@
         tabindex="0"
       ></div>
       <section class="preview-pane">
-        <div class="pane-label" id="preview-heading-label">Preview (PNG)</div>
+        <div class="pane-label" id="preview-heading-label">プレビュー（PNG）</div>
         <div id="anonymized-warning" class="anonymized-warning" role="alert" hidden></div>
         <div id="svg-container" class="svg-container"></div>
       </section>

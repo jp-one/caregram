@@ -161,6 +161,66 @@ body.resizing-row {
   background: #fafbfc;
 }
 
+.pane-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--border);
+  background: #fafbfc;
+}
+
+.pane-heading .pane-label {
+  min-width: 0;
+  padding: 8px 12px;
+  border-bottom: none;
+  background: transparent;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  background: #eef3f8;
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-button svg {
+  display: block;
+}
+
+.ai-context {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ai-context pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 textarea#dsl-input {
   flex: 1;
   width: 100%;
