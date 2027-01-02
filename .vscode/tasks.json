@@ -1,0 +1,72 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OpenCode: List Free Models (Vision Check)",
+      "type": "shell",
+      "command": "node .opencode/scripts/sync-free-model.mjs --list",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "OpenCode: Sync Free Model",
+      "type": "shell",
+      "command": "node .opencode/scripts/sync-free-model.mjs",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "OpenCode: Model Usage Summary",
+      "type": "shell",
+      "command": "node .opencode/scripts/collect-model-usage.mjs --days 7",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "OpenCode: Start Hybrid (Sync -> Run)",
+      "type": "shell",
+      "command": "opencode",
+      "dependsOn": ["OpenCode: Sync Free Model"],
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "OpenCode: Run Tuner",
+      "type": "shell",
+      "command": "opencode mini --agent tuner --prompt \"プロジェクトに合わせてチューニングして\"",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

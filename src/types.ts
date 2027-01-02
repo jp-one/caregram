@@ -78,11 +78,15 @@ export interface LayoutConstraint {
 
 export type GridSize = "narrow" | "wide";
 
+export type ImageType = "png" | "svg";
+
 export interface CaregramAST {
   version: 1;
   meta: Record<string, string>;
+  anonymized: boolean;
   showMeta: boolean;
   gridSize: GridSize;
+  imageType: ImageType;
   persons: Record<string, Person>;
   households: Household[];
   relations: Relation[];

@@ -21,13 +21,19 @@ Caregram DSL は、医療・福祉ジェノグラムとエコマップに必要�
 
 ## 2. 文書構造
 
-文書は `meta`、`persons`、`households`、`relations`、`ecomaps`、`layout` の各セクションで構成します。各セクションは省略可能です。
+文書は `meta`、`render`、`persons`、`households`、`relations`、`ecomaps`、`layout` の各セクションで構成します。各セクションは省略可能です。
 
 ```yaml
 version: 1
 meta:
   case_id: CASE-001
   as_of: 2026-12-28
+  anonymized: true
+
+render:
+  show_meta: true
+  grid: narrow
+  image: png
 
 persons:
   p1: { sex: F, age: 84, self: true, label: "本人" }
@@ -61,11 +67,19 @@ layout:
 
 ## 3. 構成要素
 
-この章では `meta`、`persons`、`households`、`relations`、`ecomaps` の各項目を定義します。`layout` の項目と人物の配置ルールは「4. 人物のレイアウト」で、記号や文字などの表現・描画の方法は「5. 記号カタログ（実務網羅セット）と実装範囲」で説明します。
+この章では `meta`、`render`、`persons`、`households`、`relations`、`ecomaps` の各項目を定義します。`layout` の項目と人物の配置ルールは「4. 人物のレイアウト」で、記号や文字などの表現・描画の方法は「5. 記号カタログ（実務網羅セット）と実装範囲」で説明します。
 
-### 3.1 メタ情報
+### 3.1 メタ情報と表示設定
 
-`meta` はキーと値のオブジェクトです。`case_id` はケースを識別する ID、`as_of` は図の基準日を表します（文字列）。`show` は真偽値（`true` / `false`、省略時は `true`）で、図への `ID`・`作成日` の出力有無を切り替えます。`grid` はグリッドの 1 マスの大きさを `narrow`（狭い・120px、既定）/ `wide`（広い・180px）から指定します。`anonymized` はデータが匿名化済みであることを示す任意の文字列項目（例: `"true"`）で、図には描画されません。それ以外のメタ情報は解析結果には保持され、値は文字列で記述してください。
+`meta` は文書のメタ情報を表すキーと値のオブジェクトです。`case_id` はケースを識別する ID、`as_of` は図の基準日を表します（文字列）。`anonymized` はデータが匿名化済みであることを示す真偽値（`true` / `false`、省略時は `false`）で、図には描画されません。`anonymized` が `false` のときは、プレビュー、共有 URL を開いた画面、ファイル保存時に警告を表示します。それ以外のメタ情報は解析結果には保持され、値は文字列で記述してください。`meta.show` / `meta.grid` / `meta.image` は廃止しました。
+
+`render` は表示・出力設定のオブジェクトです。省略時は次の既定値を使います。
+
+| キー | 型・値 | 既定値 | 内容 |
+| --- | --- | --- | --- |
+| `show_meta` | `true` / `false` | `true` | 図への `ID`・`作成日` の出力有無を切り替える |
+| `grid` | `narrow` / `wide` | `narrow` | グリッドの 1 マスの大きさ（`narrow` は 120px、`wide` は 180px） |
+| `image` | `png` / `svg` | `png` | プレビューと MHT に埋め込む画像タイプ（`png` は等倍） |
 
 ### 3.2 人物
 
@@ -349,17 +363,17 @@ layout:
 - `fill` で囲みの塗りつぶしを指定できます。省略時は薄い青の半透明、`none` で塗りなしになります
 - 世帯の `label` は囲みの線上に表示します
 - `kind` は `co_residence`（同居）と `household`（世帯）の意味区分です
-- `meta.case_id` と `meta.as_of` は図の左下に `ID: ...`、`作成日: ...` として表示します。`meta.show: false` を指定すると出力しません
+- `meta.case_id` と `meta.as_of` は図の左下に `ID: ...`、`作成日: ...` として表示します。`render.show_meta: false` を指定すると出力しません
 
 ### 5.5 最小必須セットの境界
 
-**実装する**: YAML 1.2 主入力と JSON 副入力、型検証とパス付きエラー報告、`meta` / `persons` / `households` / `relations` / `ecomaps` / `layout`、人物 12 属性、世帯 6 属性、ジェノグラム関係 4 型、エコマップ 6 線種（`strong` / `normal` / `weak` / `stress` / `conflict` / `abuse`）・3 方向・強度・線沿い説明文、キーパーソン記号（`★` / `★1` / `★2` / `★3`）、人物的自動配置・相対指定・重なり回避、2 レイヤー統合描画。
+**実装する**: YAML 1.2 主入力と JSON 副入力、型検証とパス付きエラー報告、`meta` / `render` / `persons` / `households` / `relations` / `ecomaps` / `layout`、人物 12 属性、世帯 6 属性、ジェノグラム関係 4 型、エコマップ 6 線種（`strong` / `normal` / `weak` / `stress` / `conflict` / `abuse`）・3 方向・強度・線沿い説明文、キーパーソン記号（`★` / `★1` / `★2` / `★3`）、人物的自動配置・相対指定・重なり回避、2 レイヤー統合描画。
 
 **仕様のみ定義し、実装しない**: 5.1〜5.3 の「将来」項目、エコマップ単独描画、エコマップ線の資料別表現の切り替え。
 
 ## 6. 検証規則
 
-- エラー: YAML / JSON 構文エラー、型不正、未定義の項目名、重複する世帯 ID、未対応の値、`version` が 1 以外、`meta.grid` が `narrow` / `wide` 以外、`households` の不正な `fill`、`relations` への `conflict` / `abuse` など未対応の関係型、`relations` への `direction` / `intensity` 指定、`ecomaps` の `from` / `to` が配列や空値、`ecomaps` の `conflict` / `abuse` 以外への `intensity` 指定、`layout` の `direction` が `up` / `down` / `left` / `right` 以外、`steps` が 1 以上の整数以外、同じ人物と基準に対する左右（または上下）の重複指定、廃止された `dx` / `dy` の指定、自身の基準化、矛盾する循環、絶対条件（配偶者・兄弟の横並び、親子の上下）と矛盾する `layout` 指定
+- エラー: YAML / JSON 構文エラー、型不正、未定義の項目名、重複する世帯 ID、未対応の値、`version` が 1 以外、`meta.anonymized` が `true` / `false` 以外、`render.show_meta` が `true` / `false` 以外、`render.grid` が `narrow` / `wide` 以外、`render.image` が `png` / `svg` 以外、廃止された `meta.show` / `meta.grid` / `meta.image`、`households` の不正な `fill`、`relations` への `conflict` / `abuse` など未対応の関係型、`relations` への `direction` / `intensity` 指定、`ecomaps` の `from` / `to` が配列や空値、`ecomaps` の `conflict` / `abuse` 以外への `intensity` 指定、`layout` の `direction` が `up` / `down` / `left` / `right` 以外、`steps` が 1 以上の整数以外、同じ人物と基準に対する左右（または上下）の重複指定、廃止された `dx` / `dy` の指定、自身の基準化、矛盾する循環、絶対条件（配偶者・兄弟の横並び、親子の上下）と矛盾する `layout` 指定
 - 警告: 未定義の人物 ID 参照（`layout` の `person` / `relative_to` を含む）、`deceased: true` で `age` のみ指定、`deceased` が `true` でない人物への `death_mark` 指定
 - 未定義 ID の端点や相対指定は描画しません。警告があっても描画とステータス表示は継続します
 
@@ -385,6 +399,12 @@ version: 1
 meta:
   case_id: CASE-042
   as_of: 2026-12-28
+  anonymized: true
+
+render:
+  show_meta: true
+  grid: narrow
+  image: png
 
 persons:
   p1: { sex: F, age: 84, self: true, label: "本人", condition: "要支援2" }
@@ -413,7 +433,8 @@ JSON でも同じ内容を記述できます。
 ```json
 {
   "version": 1,
-  "meta": { "case_id": "CASE-042", "as_of": "2026-12-28" },
+  "meta": { "case_id": "CASE-042", "as_of": "2026-12-28", "anonymized": true },
+  "render": { "show_meta": true, "grid": "narrow", "image": "png" },
   "persons": {
     "p1": { "sex": "F", "age": 84, "self": true, "label": "本人", "condition": "要支援2" },
     "p2": { "sex": "M", "deceased": true, "died_age": 81, "label": "夫" },
